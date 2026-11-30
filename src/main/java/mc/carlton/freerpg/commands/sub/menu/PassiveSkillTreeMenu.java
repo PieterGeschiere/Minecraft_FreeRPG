@@ -10,6 +10,7 @@ import mc.carlton.freerpg.utils.globalVariables.ItemGroups;
 import mc.carlton.freerpg.utils.UtilityMethods;
 import mc.carlton.freerpg.utils.game.LanguageSelector;
 import mc.carlton.freerpg.utils.globalVariables.StringsAndOtherData;
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -17,6 +18,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.plugin.Plugin;
 
 /** Skill tree menu of the 5 passive skills (moved verbatim from FrpgCommands). */
 public class PassiveSkillTreeMenu implements SkillTreeMenu {
@@ -379,6 +381,42 @@ public class PassiveSkillTreeMenu implements SkillTreeMenu {
             brewingItem.setItemMeta(brewingMeta);
             gui.setItem(indices_brewing[i], brewingItem);
 
+          }
+        }
+
+        // Optional EasyME synergy badge in the Building skill tree (only rendered when EasyME is installed)
+        if (skillName.equalsIgnoreCase("building")) {
+          Plugin easyMe = Bukkit.getPluginManager().getPlugin("EasyME");
+          if (easyMe != null && easyMe.isEnabled()
+              && easyMe.getConfig().getBoolean("integrations.freerpg.enabled", true)) {
+            int requiredLevel = Math.max(1,
+                easyMe.getConfig().getInt("integrations.freerpg.auto-restock-building-level", 100));
+            int buildingLevel = pStats.get(0).intValue();
+            boolean unlocked = buildingLevel >= requiredLevel;
+
+            ItemStack easyMeBadge = new ItemStack(Material.RECOVERY_COMPASS);
+            ItemMeta badgeMeta = easyMeBadge.getItemMeta();
+            if (badgeMeta != null) {
+              badgeMeta.setDisplayName(
+                  (unlocked ? ChatColor.AQUA : ChatColor.GRAY) + "" + ChatColor.BOLD
+                      + "EasyME: Wireless Auto-Restock");
+              List<String> badgeLore = new ArrayList<>();
+              if (unlocked) {
+                badgeLore.add(ChatColor.GREEN + "" + ChatColor.ITALIC + lang.getString("unlocked")
+                    + ChatColor.GRAY + " (Building Lv. " + buildingLevel + "/" + requiredLevel + ")");
+              } else {
+                badgeLore.add(ChatColor.RED + "" + ChatColor.ITALIC + lang.getString("locked")
+                    + ChatColor.GRAY + " (Requires Building Lv. " + requiredLevel
+                    + " — current: " + buildingLevel + ")");
+              }
+              badgeLore.add(ChatColor.GRAY + "Placing your last block automatically pulls");
+              badgeLore.add(ChatColor.GRAY + "a fresh stack from your linked ME Network.");
+              badgeLore.add("");
+              badgeLore.add(ChatColor.YELLOW + "Shift-left-click your Wireless ME Terminal to toggle.");
+              badgeMeta.setLore(badgeLore);
+              easyMeBadge.setItemMeta(badgeMeta);
+            }
+            gui.setItem(40, easyMeBadge);
           }
         }
 
