@@ -422,6 +422,29 @@ and the 2 player rule). The types are `blood_moon`, `bountiful_harvest`, `gold_r
 `fishing_festival`, `lumberjacks_day`, `forge_fever`, `scholars_moon`, `adventurers_wind`,
 `titan_night` and `mutator_night`. Everything except the Blood Moon is set in `worldevents.yml`; `/frpg elites reload` reloads it.
 
+## Moonfall
+
+Moonfall is an optional night dimension of floating islands. It needs the bundled `FreeRPG-Moonfall`
+datapack, which is copied into your main world's `datapacks` folder the first time the plugin starts.
+**Restart the server once afterwards** so the dimension is loaded. It has been loaded and tested on a Paper
+26.3 server, but the sky and moon have not been looked at in a client yet. If the dimension does not load,
+Moonfall stays off and admins are told why.
+
+- **Getting in:** build a frame of crying obsidian like a Nether portal (opening 2 to 21 wide and 3 to 21
+  high, corners not needed) and light it with flint and steel or a fire charge. A frame on the landing
+  island brings you back; `/frpg moonfall leave` always works.
+- **A world of its own:** floating islands over a bottomless void, with 15 biomes that each have their own
+  terrain shape, rock layers, surface blocks, trees, plants, ores and water (flat ash plates, terracotta mesas,
+  tall blackstone spires, amethyst crystal fields, bone-white dunes, a red marsh, a silver orchard with
+  glowing fruit, and more). It is all datapack data, so it can be changed without touching the plugin.
+- **Always night:** every day brings one modifier, announced with a title and shown above the hotbar.
+- **What to do there:** structures, elite monsters and the Moonwarden boss, called at its altar with shards.
+- **Hand-built structures:** `/frpg moonfall structure export <type>` saves a structure as a real structure
+  file in `plugins/FreeRPG/moonfall-structures/`. Edit it in creative mode with structure blocks, save it under
+  the same name, and the plugin uses your file instead of the generated one.
+- **Admins:** `/frpg moonfall modifier set|skip`, `boss spawn|cancel`, `structure place <type>`,
+  and the `freerpg.moonfall.admin` permission. Everything is set in `moonfall.yml`.
+
 ## Configuration files
 
 Everything lives in `plugins/FreeRPG/`:

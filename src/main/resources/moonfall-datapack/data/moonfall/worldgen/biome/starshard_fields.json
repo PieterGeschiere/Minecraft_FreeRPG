@@ -1,0 +1,81 @@
+{
+ "attributes": {
+  "minecraft:gameplay/natural_mob_spawns": {
+   "argument": {
+    "spawn_costs": {},
+    "spawns_by_category": {
+     "monster": [
+      {
+       "type": "minecraft:enderman",
+       "count": 4,
+       "weight": 70
+      },
+      {
+       "type": "minecraft:skeleton",
+       "count": 4,
+       "weight": 70
+      },
+      {
+       "type": "minecraft:zombie",
+       "count": 4,
+       "weight": 50
+      },
+      {
+       "type": "minecraft:creeper",
+       "count": 4,
+       "weight": 30
+      }
+     ]
+    }
+   },
+   "modifier": "overlay"
+  },
+  "minecraft:visual/ambient_particles": {
+   "argument": [
+    {
+     "particle": {
+      "type": "minecraft:glow"
+     },
+     "probability": 0.01
+    }
+   ],
+   "modifier": "append"
+  },
+  "minecraft:visual/fog_color": "#3a3a7a",
+  "minecraft:visual/sky_color": "#0a0c24",
+  "minecraft:visual/water_fog_color": "#3a3a7a"
+ },
+ "carvers": [],
+ "downfall": 0.0,
+ "effects": {
+  "water_color": "#4a5aa0",
+  "grass_color": "#8878c8"
+ },
+ "features": [
+  [],
+  [],
+  [
+   "moonfall:floating_amethyst",
+   "moonfall:geodes"
+  ],
+  [],
+  [],
+  [],
+  [
+   "moonfall:ore_iron",
+   "moonfall:ore_lapis",
+   "moonfall:ore_diamond",
+   "moonfall:seam_amethyst"
+  ],
+  [],
+  [],
+  [
+   "moonfall:spikes_amethyst",
+   "moonfall:trees_crystal",
+   "moonfall:plants_starshard_fields"
+  ],
+  []
+ ],
+ "has_precipitation": false,
+ "temperature": 0.2
+}

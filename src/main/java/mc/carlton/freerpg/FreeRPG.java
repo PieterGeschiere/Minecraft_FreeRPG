@@ -158,6 +158,7 @@ public final class FreeRPG extends JavaPlugin implements Listener {
     mc.carlton.freerpg.quests.Quests.initialize(this);
     mc.carlton.freerpg.elites.Elites.initialize(this);
     mc.carlton.freerpg.worldevents.WorldEvents.initialize(this);
+    mc.carlton.freerpg.dimension.MoonfallManager.initialize(this);
 
     //Initializes Player Leaderboard (and may create a file)
     Leaderboards playerLeaderboard = new Leaderboards();
@@ -324,6 +325,7 @@ public final class FreeRPG extends JavaPlugin implements Listener {
     mc.carlton.freerpg.weaponskills.WeaponSkills.shutdown();
     mc.carlton.freerpg.party.Parties.shutdown();
     mc.carlton.freerpg.quests.Quests.shutdown();
+    mc.carlton.freerpg.dimension.MoonfallManager.shutdown();
     mc.carlton.freerpg.worldevents.WorldEvents.shutdown();
     mc.carlton.freerpg.elites.Elites.shutdown();
 

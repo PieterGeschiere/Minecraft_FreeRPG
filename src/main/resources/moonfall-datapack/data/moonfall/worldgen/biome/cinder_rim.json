@@ -1,0 +1,78 @@
+{
+ "attributes": {
+  "minecraft:gameplay/natural_mob_spawns": {
+   "argument": {
+    "spawn_costs": {},
+    "spawns_by_category": {
+     "monster": [
+      {
+       "type": "minecraft:skeleton",
+       "count": 4,
+       "weight": 80
+      },
+      {
+       "type": "minecraft:zombie",
+       "count": 4,
+       "weight": 60
+      },
+      {
+       "type": "minecraft:creeper",
+       "count": 4,
+       "weight": 60
+      }
+     ]
+    }
+   },
+   "modifier": "overlay"
+  },
+  "minecraft:visual/ambient_particles": {
+   "argument": [
+    {
+     "particle": {
+      "type": "minecraft:ash"
+     },
+     "probability": 0.05
+    }
+   ],
+   "modifier": "append"
+  },
+  "minecraft:visual/fog_color": "#6a2a12",
+  "minecraft:visual/sky_color": "#140a0a",
+  "minecraft:visual/water_fog_color": "#6a2a12"
+ },
+ "carvers": [],
+ "downfall": 0.0,
+ "effects": {
+  "water_color": "#6a3a20",
+  "grass_color": "#6a3a2a"
+ },
+ "features": [
+  [],
+  [
+   "moonfall:lake_lava"
+  ],
+  [
+   "moonfall:floating_tuff"
+  ],
+  [],
+  [],
+  [],
+  [
+   "moonfall:ore_copper",
+   "moonfall:ore_gold",
+   "moonfall:ore_redstone",
+   "moonfall:seam_magma",
+   "moonfall:seam_blackstone"
+  ],
+  [],
+  [],
+  [
+   "moonfall:spikes_ember",
+   "moonfall:trees_ember",
+   "moonfall:plants_cinder_rim"
+  ],
+  []
+ ],
+ "has_precipitation": false,
+ "temperature": 0.9
+}

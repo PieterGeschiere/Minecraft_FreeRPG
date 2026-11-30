@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:spike",
+ "can_place_on": {
+  "type": "minecraft:matching_blocks",
+  "blocks": [
+   "minecraft:smooth_basalt",
+   "minecraft:blackstone",
+   "minecraft:calcite"
+  ]
+ },
+ "can_replace": {
+  "type": "minecraft:matching_blocks",
+  "blocks": [
+   "minecraft:air",
+   "minecraft:smooth_basalt",
+   "minecraft:blackstone",
+   "minecraft:calcite",
+   "minecraft:basalt"
+  ]
+ },
+ "state": "minecraft:smooth_basalt"
+}

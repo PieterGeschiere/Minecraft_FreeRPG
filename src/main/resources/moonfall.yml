@@ -1,0 +1,182 @@
+# Moonfall: the custom night dimension. Needs the FreeRPG-Moonfall datapack (see README in the datapack).
+# The plugin copies the datapack into <main world>/datapacks on first start and never overwrites it.
+# After the first start, restart the server once so the dimension is loaded.
+enabled: true
+
+# The dimension key defined by the datapack, and a world name to try if the key is not found.
+dimensionKey: "moonfall:moonfall"
+worldName: "moonfall"
+
+# The only way in is a portal: a crying obsidian frame lit with flint and steel or a fire charge.
+# Same rules as a Nether portal: an opening 2 to 21 wide and 3 to 21 high, corners not needed.
+portal:
+  enabled: true
+  # Worlds where a portal can be lit. Empty = every normal (overworld type) world.
+  worlds: []
+
+# Where the plugin builds the landing platform (with the return portal) in Moonfall.
+landing:
+  x: 0
+  y: 100
+  z: 0
+
+entry:
+  cooldownSeconds: 60
+
+leave:
+  # Leaving waits this long when you were hurt in the last few seconds. 0 = never wait.
+  combatDelaySeconds: 5
+
+rules:
+  blockBeds: true
+  elytra: true
+  # Natural healing (food regeneration) in Moonfall is multiplied by this. 1.0 = normal.
+  healingMultiplier: 0.75
+
+voidFog:
+  # Falling into the fog teleports you back to the island spawn, with damage, instead of killing you.
+  rescue: true
+  rescueY: -20
+  damage: 4.0
+
+slowfall:
+  # Slowfall Drift biome: gravity change (-0.5 = half gravity). Never stacks with the daily modifier.
+  biome: "moonfall:slowfall_drift"
+  gravity: -0.5
+
+dailyModifier:
+  enabled: true
+  # One Moonfall day. The sky is fixed, so the plugin counts days from the world's game time.
+  dayLengthTicks: 24000
+  # Chance of a day without modifier (0 = every day has one).
+  noneChance: 0.0
+  # Show today's modifier and the time left above the hotbar while in Moonfall.
+  actionBar: true
+  # Modifiers marked as not implemented in the plugin are never picked, whatever is set here.
+  pool:
+    lowGravity:
+      enabled: true
+      weight: 1
+      gravity: -0.5
+    glassCannon:
+      enabled: true
+      weight: 1
+      multiplier: 1.5
+    hungryNight:
+      enabled: true
+      weight: 1
+      exhaustionPerBeat: 0.1
+    glowingMobs:
+      enabled: true
+      weight: 1
+    fogSurge:
+      enabled: true
+      weight: 1
+      damage: 8.0
+      rescueYBonus: 30
+    explodingLoot:
+      weight: 1
+      chance: 0.25
+      power: 1.5
+    swiftMobs:
+      weight: 1
+      speedBonus: 0.3
+    doubleTrouble:
+      weight: 1
+      chance: 0.5
+    soulStorm:
+      weight: 1
+      multiplier: 2.0
+    titanNight:
+      weight: 1
+      scaleBonus: 0.5
+      healthBonus: 1.0
+    eclipse:
+      weight: 1
+      spawnMultiplier: 0.3
+    goldRush:
+      weight: 1
+      xpMultiplier: 1.5
+    forgeFever:
+      weight: 1
+      xpMultiplier: 1.5
+      flamePickBonus: 0.25
+    scholarsMoon:
+      weight: 1
+      xpMultiplier: 1.5
+    moonquake:
+      weight: 1
+      strength: 0.25
+    starfall:
+      weight: 1
+      # Shards that fall near each active player during the day
+      perPlayerCap: 4
+      # Chance that a falling star also leaves a crater with a chest
+      craterChance: 0.25
+
+mobs:
+  # The biomes of the datapack define their own monster spawns. Switch this on to also let the plugin
+  # spawn extra monsters around active players (never around idle ones).
+  enabled: false
+  capPerPlayer: 12
+  # A player who moved less than this many blocks in the last minute counts as idle (no spawns, no star drops).
+  activeMinMove: 6.0
+  types:
+    ZOMBIE: 4
+    SKELETON: 3
+    SPIDER: 2
+    WITCH: 1
+    ENDERMAN: 1
+
+elites:
+  # Added to the chance in elites.yml for natural monsters in Moonfall.
+  extraChance: 0.12
+
+items:
+  # Moonfall adds no custom items: these are the vanilla items used as shard and resin.
+  shard: ECHO_SHARD
+  resin: RESIN_CLUMP
+
+drops:
+  shard:
+    chance: 0.04
+    eliteChance: 0.4
+  resin:
+    # Chance of a resin item when breaking resin or amethyst blocks in Moonfall.
+    chance: 0.12
+
+boss:
+  # The Moonwarden. Right-click the altar block with the shards in your hand to call it.
+  enabled: true
+  health: 300.0
+  healthPerExtraPlayer: 0.5
+  scale: 1.5
+  altarBlock: CRYING_OBSIDIAN
+  altarShards: 5
+  # The altar is dead for the whole server this long after a kill.
+  respawnMinutes: 30
+  # A player gets boss rewards once per this many minutes (no farming by repeating the fight).
+  rewardCooldownMinutes: 60
+  minDamageShare: 0.05
+  addsPerPhase: 3
+  rewards:
+    shards: 4
+    resin: 3
+    exp: 500
+
+structures:
+  # The structures are placed by the plugin when a chunk is created (no structure files).
+  enabled: true
+  chancePerChunk: 0.08
+  landingExclusionChunks: 3
+  # A structure file named <id>.nbt in plugins/FreeRPG/moonfall-structures replaces the generated
+  # structure of that id. Make one with /frpg moonfall structure export <id>, edit it in creative mode
+  # with structure blocks, save it with the same name and drop it in the folder.
+  customFiles: true
+  maxFileSize: 31
+  vault:
+    # The Shard Lock Vault opens once per world for this many shards.
+    shards: 3
+    exp: 100
+  chainTower:
+    respawnMinutes: 10

@@ -1,0 +1,83 @@
+{
+ "attributes": {
+  "minecraft:gameplay/natural_mob_spawns": {
+   "argument": {
+    "spawn_costs": {},
+    "spawns_by_category": {
+     "monster": [
+      {
+       "type": "minecraft:skeleton",
+       "count": 4,
+       "weight": 100
+      },
+      {
+       "type": "minecraft:zombie",
+       "count": 4,
+       "weight": 40
+      },
+      {
+       "type": "minecraft:enderman",
+       "count": 4,
+       "weight": 20
+      },
+      {
+       "type": "minecraft:witch",
+       "count": 4,
+       "weight": 10
+      }
+     ]
+    }
+   },
+   "modifier": "overlay"
+  },
+  "minecraft:visual/ambient_particles": {
+   "argument": [
+    {
+     "particle": {
+      "type": "minecraft:end_rod"
+     },
+     "probability": 0.006
+    }
+   ],
+   "modifier": "append"
+  },
+  "minecraft:visual/fog_color": "#2a3a6a",
+  "minecraft:visual/sky_color": "#0a0f24",
+  "minecraft:visual/water_fog_color": "#2a3a6a"
+ },
+ "carvers": [],
+ "downfall": 0.0,
+ "effects": {
+  "water_color": "#3a5a9c",
+  "grass_color": "#7a7a9a"
+ },
+ "features": [
+  [],
+  [],
+  [
+   "moonfall:floating_tuff",
+   "moonfall:floating_calcite",
+   "moonfall:floating_amethyst"
+  ],
+  [],
+  [],
+  [],
+  [
+   "moonfall:ore_iron",
+   "moonfall:ore_gold",
+   "moonfall:seam_amethyst"
+  ],
+  [
+   "moonfall:glow_vines",
+   "moonfall:spore_blossoms"
+  ],
+  [],
+  [
+   "moonfall:trees_drift",
+   "moonfall:plants_slowfall_drift"
+  ],
+  []
+ ],
+ "has_precipitation": false,
+ "temperature": 0.3
+}

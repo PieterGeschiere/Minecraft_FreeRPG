@@ -1,0 +1,462 @@
+{
+ "type": "moonfall:moonfall",
+ "generator": {
+  "type": "minecraft:noise",
+  "settings": "moonfall:moonfall",
+  "biome_source": {
+   "type": "minecraft:multi_noise",
+   "biomes": [
+    {
+     "biome": "moonfall:frostveil_heights",
+     "parameters": {
+      "temperature": [
+       -2.0,
+       -0.45
+      ],
+      "humidity": [
+       -2.0,
+       -0.1
+      ],
+      "continentalness": [
+       -2.0,
+       2.0
+      ],
+      "erosion": [
+       -2.0,
+       2.0
+      ],
+      "weirdness": [
+       -2.0,
+       2.0
+      ],
+      "depth": [
+       -2.0,
+       2.0
+      ],
+      "offset": 0.0
+     }
+    },
+    {
+     "biome": "moonfall:moonwell_basin",
+     "parameters": {
+      "temperature": [
+       -2.0,
+       -0.45
+      ],
+      "humidity": [
+       -0.1,
+       0.3
+      ],
+      "continentalness": [
+       -2.0,
+       2.0
+      ],
+      "erosion": [
+       -2.0,
+       2.0
+      ],
+      "weirdness": [
+       -2.0,
+       2.0
+      ],
+      "depth": [
+       -2.0,
+       2.0
+      ],
+      "offset": 0.0
+     }
+    },
+    {
+     "biome": "moonfall:veilglass_fen",
+     "parameters": {
+      "temperature": [
+       -2.0,
+       -0.45
+      ],
+      "humidity": [
+       0.3,
+       2.0
+      ],
+      "continentalness": [
+       -2.0,
+       2.0
+      ],
+      "erosion": [
+       -2.0,
+       2.0
+      ],
+      "weirdness": [
+       -2.0,
+       2.0
+      ],
+      "depth": [
+       -2.0,
+       2.0
+      ],
+      "offset": 0.0
+     }
+    },
+    {
+     "biome": "moonfall:chainfall_reach",
+     "parameters": {
+      "temperature": [
+       -0.45,
+       -0.15
+      ],
+      "humidity": [
+       -2.0,
+       -0.1
+      ],
+      "continentalness": [
+       -2.0,
+       2.0
+      ],
+      "erosion": [
+       -2.0,
+       2.0
+      ],
+      "weirdness": [
+       -2.0,
+       2.0
+      ],
+      "depth": [
+       -2.0,
+       2.0
+      ],
+      "offset": 0.0
+     }
+    },
+    {
+     "biome": "moonfall:hushwood",
+     "parameters": {
+      "temperature": [
+       -0.45,
+       -0.15
+      ],
+      "humidity": [
+       -0.1,
+       0.3
+      ],
+      "continentalness": [
+       -2.0,
+       2.0
+      ],
+      "erosion": [
+       -2.0,
+       2.0
+      ],
+      "weirdness": [
+       -2.0,
+       2.0
+      ],
+      "depth": [
+       -2.0,
+       2.0
+      ],
+      "offset": 0.0
+     }
+    },
+    {
+     "biome": "moonfall:pale_orchard",
+     "parameters": {
+      "temperature": [
+       -0.45,
+       -0.15
+      ],
+      "humidity": [
+       0.3,
+       2.0
+      ],
+      "continentalness": [
+       -2.0,
+       2.0
+      ],
+      "erosion": [
+       -2.0,
+       2.0
+      ],
+      "weirdness": [
+       -2.0,
+       2.0
+      ],
+      "depth": [
+       -2.0,
+       2.0
+      ],
+      "offset": 0.0
+     }
+    },
+    {
+     "biome": "moonfall:ashen_shelf",
+     "parameters": {
+      "temperature": [
+       -0.15,
+       0.2
+      ],
+      "humidity": [
+       -2.0,
+       -0.1
+      ],
+      "continentalness": [
+       -2.0,
+       2.0
+      ],
+      "erosion": [
+       -2.0,
+       2.0
+      ],
+      "weirdness": [
+       -2.0,
+       2.0
+      ],
+      "depth": [
+       -2.0,
+       2.0
+      ],
+      "offset": 0.0
+     }
+    },
+    {
+     "biome": "moonfall:slowfall_drift",
+     "parameters": {
+      "temperature": [
+       -0.15,
+       0.2
+      ],
+      "humidity": [
+       -0.1,
+       0.3
+      ],
+      "continentalness": [
+       -2.0,
+       2.0
+      ],
+      "erosion": [
+       -2.0,
+       2.0
+      ],
+      "weirdness": [
+       -2.0,
+       2.0
+      ],
+      "depth": [
+       -2.0,
+       2.0
+      ],
+      "offset": 0.0
+     }
+    },
+    {
+     "biome": "moonfall:gloam_marsh",
+     "parameters": {
+      "temperature": [
+       -0.15,
+       0.2
+      ],
+      "humidity": [
+       0.3,
+       2.0
+      ],
+      "continentalness": [
+       -2.0,
+       2.0
+      ],
+      "erosion": [
+       -2.0,
+       2.0
+      ],
+      "weirdness": [
+       -2.0,
+       2.0
+      ],
+      "depth": [
+       -2.0,
+       2.0
+      ],
+      "offset": 0.0
+     }
+    },
+    {
+     "biome": "moonfall:bonewash_dunes",
+     "parameters": {
+      "temperature": [
+       0.2,
+       0.55
+      ],
+      "humidity": [
+       -2.0,
+       -0.1
+      ],
+      "continentalness": [
+       -2.0,
+       2.0
+      ],
+      "erosion": [
+       -2.0,
+       2.0
+      ],
+      "weirdness": [
+       -2.0,
+       2.0
+      ],
+      "depth": [
+       -2.0,
+       2.0
+      ],
+      "offset": 0.0
+     }
+    },
+    {
+     "biome": "moonfall:starshard_fields",
+     "parameters": {
+      "temperature": [
+       0.2,
+       0.55
+      ],
+      "humidity": [
+       -0.1,
+       0.3
+      ],
+      "continentalness": [
+       -2.0,
+       2.0
+      ],
+      "erosion": [
+       -2.0,
+       2.0
+      ],
+      "weirdness": [
+       -2.0,
+       2.0
+      ],
+      "depth": [
+       -2.0,
+       2.0
+      ],
+      "offset": 0.0
+     }
+    },
+    {
+     "biome": "moonfall:sunken_vaults",
+     "parameters": {
+      "temperature": [
+       0.2,
+       0.55
+      ],
+      "humidity": [
+       0.3,
+       2.0
+      ],
+      "continentalness": [
+       -2.0,
+       2.0
+      ],
+      "erosion": [
+       -2.0,
+       2.0
+      ],
+      "weirdness": [
+       -2.0,
+       2.0
+      ],
+      "depth": [
+       -2.0,
+       2.0
+      ],
+      "offset": 0.0
+     }
+    },
+    {
+     "biome": "moonfall:cinder_rim",
+     "parameters": {
+      "temperature": [
+       0.55,
+       2.0
+      ],
+      "humidity": [
+       -2.0,
+       -0.1
+      ],
+      "continentalness": [
+       -2.0,
+       2.0
+      ],
+      "erosion": [
+       -2.0,
+       2.0
+      ],
+      "weirdness": [
+       -2.0,
+       2.0
+      ],
+      "depth": [
+       -2.0,
+       2.0
+      ],
+      "offset": 0.0
+     }
+    },
+    {
+     "biome": "moonfall:resin_deep",
+     "parameters": {
+      "temperature": [
+       0.55,
+       2.0
+      ],
+      "humidity": [
+       -0.1,
+       0.3
+      ],
+      "continentalness": [
+       -2.0,
+       2.0
+      ],
+      "erosion": [
+       -2.0,
+       2.0
+      ],
+      "weirdness": [
+       -2.0,
+       2.0
+      ],
+      "depth": [
+       -2.0,
+       2.0
+      ],
+      "offset": 0.0
+     }
+    },
+    {
+     "biome": "moonfall:shattered_moon_plains",
+     "parameters": {
+      "temperature": [
+       0.55,
+       2.0
+      ],
+      "humidity": [
+       0.3,
+       2.0
+      ],
+      "continentalness": [
+       -2.0,
+       2.0
+      ],
+      "erosion": [
+       -2.0,
+       2.0
+      ],
+      "weirdness": [
+       -2.0,
+       2.0
+      ],
+      "depth": [
+       -2.0,
+       2.0
+      ],
+      "offset": 0.0
+     }
+    }
+   ]
+  }
+ }
+}

@@ -90,6 +90,7 @@ public class FrpgTabCompleter implements TabCompleter {
       if (sender.hasPermission("freerpg.events.admin")) {
         allowed.add("event"); // world event administration
       }
+      allowed.add("moonfall"); // the night dimension
       return filter(allowed, args[0]);
     }
 
@@ -110,6 +111,8 @@ public class FrpgTabCompleter implements TabCompleter {
           return filter(mc.carlton.freerpg.worldevents.WorldEventCommands.worldNames(), last);
         }
         return new ArrayList<>();
+      case "moonfall":
+        return mc.carlton.freerpg.dimension.MoonfallCommands.complete(sender, args);
       case "bloodmoon":
         if (!sender.hasPermission("freerpg.elites.admin")) {
           return new ArrayList<>();

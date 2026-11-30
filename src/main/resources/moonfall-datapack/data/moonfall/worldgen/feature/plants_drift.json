@@ -1,0 +1,28 @@
+{
+ "type": "minecraft:simple_block",
+ "to_place": {
+  "type": "minecraft:weighted",
+  "entries": [
+   {
+    "data": "minecraft:azalea",
+    "weight": 2
+   },
+   {
+    "data": "minecraft:flowering_azalea",
+    "weight": 2
+   },
+   {
+    "data": "minecraft:moss_carpet",
+    "weight": 6
+   },
+   {
+    "data": "minecraft:short_grass",
+    "weight": 4
+   },
+   {
+    "data": "minecraft:pink_petals",
+    "weight": 2
+   }
+  ]
+ }
+}

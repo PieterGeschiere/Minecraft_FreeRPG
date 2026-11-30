@@ -1,0 +1,35 @@
+{
+ "type": "minecraft:block_column",
+ "allowed_placement": {
+  "type": "minecraft:matching_block_tag",
+  "tag": "minecraft:air"
+ },
+ "direction": "down",
+ "layers": [
+  {
+   "height": {
+    "type": "minecraft:uniform",
+    "min_inclusive": 3,
+    "max_inclusive": 14
+   },
+   "provider": {
+    "id": "minecraft:iron_chain",
+    "properties": {
+     "axis": "y",
+     "waterlogged": "false"
+    }
+   }
+  },
+  {
+   "height": 1,
+   "provider": {
+    "id": "minecraft:soul_lantern",
+    "properties": {
+     "hanging": "true",
+     "waterlogged": "false"
+    }
+   }
+  }
+ ],
+ "prioritize_tip": true
+}

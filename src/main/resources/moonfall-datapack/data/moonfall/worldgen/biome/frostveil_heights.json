@@ -1,0 +1,82 @@
+{
+ "attributes": {
+  "minecraft:gameplay/natural_mob_spawns": {
+   "argument": {
+    "spawn_costs": {},
+    "spawns_by_category": {
+     "monster": [
+      {
+       "type": "minecraft:stray",
+       "count": 4,
+       "weight": 100
+      },
+      {
+       "type": "minecraft:zombie",
+       "count": 4,
+       "weight": 40
+      },
+      {
+       "type": "minecraft:skeleton",
+       "count": 4,
+       "weight": 40
+      },
+      {
+       "type": "minecraft:creeper",
+       "count": 4,
+       "weight": 20
+      }
+     ]
+    }
+   },
+   "modifier": "overlay"
+  },
+  "minecraft:visual/ambient_particles": {
+   "argument": [
+    {
+     "particle": {
+      "type": "minecraft:snowflake"
+     },
+     "probability": 0.03
+    }
+   ],
+   "modifier": "append"
+  },
+  "minecraft:visual/fog_color": "#4a7a9a",
+  "minecraft:visual/sky_color": "#081420",
+  "minecraft:visual/water_fog_color": "#4a7a9a"
+ },
+ "carvers": [],
+ "downfall": 0.0,
+ "effects": {
+  "water_color": "#3a6a9a",
+  "grass_color": "#a8d0e8"
+ },
+ "features": [
+  [],
+  [
+   "moonfall:lake_frost"
+  ],
+  [],
+  [],
+  [],
+  [],
+  [
+   "moonfall:ore_iron",
+   "moonfall:ore_lapis",
+   "moonfall:ore_diamond",
+   "moonfall:seam_ice"
+  ],
+  [],
+  [],
+  [
+   "moonfall:spikes_ice",
+   "moonfall:trees_frost",
+   "moonfall:plants_frostveil_heights"
+  ],
+  [
+   "minecraft:freeze_top_layer"
+  ]
+ ],
+ "has_precipitation": true,
+ "temperature": -0.3
+}

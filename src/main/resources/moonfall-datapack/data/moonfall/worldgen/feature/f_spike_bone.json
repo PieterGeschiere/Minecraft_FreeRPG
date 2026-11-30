@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:spike",
+ "can_place_on": {
+  "type": "minecraft:matching_blocks",
+  "blocks": [
+   "minecraft:sand",
+   "minecraft:calcite",
+   "minecraft:bone_block"
+  ]
+ },
+ "can_replace": {
+  "type": "minecraft:matching_blocks",
+  "blocks": [
+   "minecraft:air",
+   "minecraft:sand",
+   "minecraft:calcite",
+   "minecraft:bone_block",
+   "minecraft:sandstone"
+  ]
+ },
+ "state": "minecraft:bone_block"
+}

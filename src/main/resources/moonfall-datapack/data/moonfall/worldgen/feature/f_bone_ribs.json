@@ -1,0 +1,35 @@
+{
+ "type": "minecraft:block_column",
+ "allowed_placement": {
+  "type": "minecraft:matching_block_tag",
+  "tag": "minecraft:air"
+ },
+ "direction": "up",
+ "layers": [
+  {
+   "height": {
+    "type": "minecraft:uniform",
+    "min_inclusive": 3,
+    "max_inclusive": 8
+   },
+   "provider": {
+    "id": "minecraft:bone_block",
+    "properties": {
+     "axis": "y"
+    }
+   }
+  },
+  {
+   "height": 1,
+   "provider": {
+    "id": "minecraft:skeleton_skull",
+    "properties": {
+     "rotation": "0",
+     "powered": "false",
+     "waterlogged": "false"
+    }
+   }
+  }
+ ],
+ "prioritize_tip": true
+}

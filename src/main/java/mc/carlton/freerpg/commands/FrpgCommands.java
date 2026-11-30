@@ -60,6 +60,7 @@ public class FrpgCommands implements CommandExecutor {
     r.register(new mc.carlton.freerpg.commands.sub.ElitesCommand());
     r.register(new mc.carlton.freerpg.commands.sub.BloodMoonCommand());
     r.register(new mc.carlton.freerpg.commands.sub.WorldEventCommand());
+    r.register(new mc.carlton.freerpg.commands.sub.MoonfallCommand());
     r.register(new WeaponsCommand());
     r.register(new ReloadWeaponsCommand());
     r.register(new LeaderboardCommand());

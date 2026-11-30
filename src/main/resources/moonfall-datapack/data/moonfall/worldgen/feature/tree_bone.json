@@ -1,0 +1,38 @@
+{
+ "type": "minecraft:tree",
+ "below_trunk_provider": {
+  "id": "minecraft:sand"
+ },
+ "decorators": [],
+ "foliage_placer": {
+  "type": "minecraft:bush_foliage_placer",
+  "height": 1,
+  "offset": 0,
+  "radius": 1
+ },
+ "foliage_provider": {
+  "id": "minecraft:bone_block",
+  "properties": {
+   "axis": "y"
+  }
+ },
+ "ignore_vines": true,
+ "minimum_size": {
+  "type": "minecraft:two_layers_feature_size",
+  "limit": 1,
+  "lower_size": 0,
+  "upper_size": 1
+ },
+ "trunk_placer": {
+  "type": "minecraft:forking_trunk_placer",
+  "base_height": 3,
+  "height_rand_a": 2,
+  "height_rand_b": 1
+ },
+ "trunk_provider": {
+  "id": "minecraft:bone_block",
+  "properties": {
+   "axis": "y"
+  }
+ }
+}

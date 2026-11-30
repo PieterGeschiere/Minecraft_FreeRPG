@@ -58,6 +58,9 @@ public final class WorldEvents {
 
   /** How much the souls from kills are multiplied by the running event (1.0 when none). */
   public static double soulMultiplier(Player p) {
+    if (mc.carlton.freerpg.dimension.MoonfallManager.isMoonfall(p.getWorld())) {
+      return mc.carlton.freerpg.dimension.MoonfallEffects.soulMultiplier();
+    }
     return WorldEventManager.current()
         .filter(event -> event.appliesTo(p.getWorld()))
         .map(event -> WorldEventManager.eventOf(event.type()).soulMultiplier())
@@ -66,6 +69,9 @@ public final class WorldEvents {
 
   /** The extra double-smelt chance flame pick gets from the running event (0 when none). */
   public static double flamePickBonus(Player p) {
+    if (mc.carlton.freerpg.dimension.MoonfallManager.isMoonfall(p.getWorld())) {
+      return mc.carlton.freerpg.dimension.MoonfallEffects.flamePickBonus();
+    }
     return WorldEventManager.current()
         .filter(event -> event.appliesTo(p.getWorld()))
         .map(event -> WorldEventManager.eventOf(event.type()).flamePickBonus())
@@ -74,6 +80,9 @@ public final class WorldEvents {
 
   /** The exp multiplier of the running event for this player and skill (1.0 when none applies). */
   public static double xpMultiplier(Player p, String skillName) {
+    if (mc.carlton.freerpg.dimension.MoonfallManager.isMoonfall(p.getWorld())) {
+      return mc.carlton.freerpg.dimension.MoonfallEffects.xpMultiplier(skillName);
+    }
     return WorldEventManager.current()
         .filter(event -> event.appliesTo(p.getWorld()))
         .map(event -> WorldEventManager.eventOf(event.type()).xpMultiplier(skillName))

@@ -1,0 +1,33 @@
+{
+ "type": "minecraft:simple_block",
+ "to_place": {
+  "type": "minecraft:weighted",
+  "entries": [
+   {
+    "data": "minecraft:allium",
+    "weight": 2
+   },
+   {
+    "data": "minecraft:blue_orchid",
+    "weight": 3
+   },
+   {
+    "data": "minecraft:lily_of_the_valley",
+    "weight": 3
+   },
+   {
+    "data": "minecraft:short_grass",
+    "weight": 4
+   },
+   {
+    "data": {
+     "id": "minecraft:tall_grass",
+     "properties": {
+      "half": "lower"
+     }
+    },
+    "weight": 3
+   }
+  ]
+ }
+}
