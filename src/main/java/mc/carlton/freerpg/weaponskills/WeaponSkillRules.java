@@ -117,10 +117,13 @@ public final class WeaponSkillRules {
     java.util.UUID uuid = p.getUniqueId();
     Bukkit.getScheduler().runTaskLater(FreeRPG.getPlugin(FreeRPG.class), () -> {
       Player online = Bukkit.getPlayer(uuid);
-      if (online != null && System.currentTimeMillis() >= data.getAbilityCooldownUntil() - 500) {
+      if (online != null && System.currentTimeMillis()
+          >= WeaponSkillManager.get(online, skill).getAbilityCooldownUntil() - 500) {
         new ActionBarMessages(online).sendMessage(
             ChatColor.GREEN + text(online, "weaponReadyToUse", "ability", skill.getAbilityName()));
-        online.playSound(online.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f, 1.3f);
+        if (AbilityEffects.on("sounds")) {
+          online.playSound(online.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f, 1.3f);
+        }
       }
     }, delayTicks);
   }

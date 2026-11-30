@@ -60,10 +60,19 @@ public final class EliteAdminCommands {
             "list", String.join(", ", AffixRegistry.allIds())));
         return;
       }
-      affixes.add(id);
+      if (!affixes.contains(id)) {
+        affixes.add(id);
+      }
     }
-    Location where = player.getLocation().add(player.getLocation().getDirection().setY(0)
-        .normalize().multiply(3));
+    if (affixes.isEmpty()) {
+      player.sendMessage(EliteMessages.prefixed(player, "eliteUnknownAffix", "affix", args[3],
+          "list", String.join(", ", AffixRegistry.allIds())));
+      return;
+    }
+    org.bukkit.util.Vector flat = player.getLocation().getDirection().setY(0);
+    Location where = flat.lengthSquared() > 1e-6
+        ? player.getLocation().add(flat.normalize().multiply(3))
+        : player.getLocation();
     Entity spawned = player.getWorld().spawnEntity(where, type);
     if (spawned instanceof LivingEntity mob) {
       EliteManager.makeElite(mob, affixes);

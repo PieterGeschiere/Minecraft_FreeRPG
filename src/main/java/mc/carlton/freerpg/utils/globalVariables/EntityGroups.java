@@ -104,13 +104,15 @@ public class EntityGroups {
       hostileMobs.add(EntityType.ZOMBIFIED_PIGLIN);
       hostileMobs.add(EntityType.ZOGLIN);
     }
-    addEntityTypes(hostileMobs, "BOGGED", "PARCHED", "BREEZE", "CREAKING", "WARDEN",
-        "PIGLIN_BRUTE");
+    addEntityTypes(hostileMobs, "SILVERFISH", "WITHER", "ENDER_DRAGON", "BOGGED", "PARCHED",
+        "BREEZE", "CREAKING", "WARDEN", "PIGLIN_BRUTE", "SULFUR_CUBE", "CAMEL_HUSK",
+        "ZOMBIE_NAUTILUS");
   }
 
   public void initializeTameableAnimals() {
     EntityType[] breedingAnimals0 = {EntityType.HORSE, EntityType.WOLF, EntityType.CAT,
-        EntityType.OCELOT, EntityType.PARROT};
+        EntityType.OCELOT, EntityType.PARROT, EntityType.DONKEY, EntityType.MULE,
+        EntityType.LLAMA, EntityType.TRADER_LLAMA};
     breedingAnimals = new LinkedList<>(Arrays.asList(breedingAnimals0));
     addEntityTypes(breedingAnimals, "CAMEL", "NAUTILUS");
   }

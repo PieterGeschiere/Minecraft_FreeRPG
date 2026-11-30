@@ -30,7 +30,7 @@ public class CraftingGUIclick implements Listener {
       Player p = (Player) e.getWhoClicked();
       Inventory inv = e.getClickedInventory();
       if (e.getCurrentItem() != null) {
-        if (e.getCurrentItem().getType() == Material.ARROW) {
+        if (e.getCurrentItem().getType() == Material.ARROW && inv != null && inv.getItem(25) != null) {
           switch (inv.getItem(25).getType()) {
             case COW_SPAWN_EGG:
             case BEE_SPAWN_EGG:

@@ -255,7 +255,9 @@ public class WeaponSkillTreeMenu implements Listener {
       return;
     }
     if (slot == CONFIG_SLOT) {
-      WeaponSkillConfigMenu.open(p, skill);
+      if (p.hasPermission("freeRPG.skillConfigGUI")) {
+        WeaponSkillConfigMenu.open(p, skill);
+      }
       return;
     }
     for (int i = 0; i < PASSIVE_SLOTS.length; i++) {

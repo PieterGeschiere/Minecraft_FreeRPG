@@ -95,10 +95,20 @@ public final class PartyListener implements Listener {
     touch(e.getPlayer().getUniqueId());
   }
 
-  @EventHandler(ignoreCancelled = true)
+  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   public void onAttack(EntityDamageByEntityEvent e) {
+    Player attacker = null;
     if (e.getDamager() instanceof Player p) {
-      touch(p.getUniqueId());
+      attacker = p;
+    } else if (e.getDamager() instanceof org.bukkit.entity.Projectile proj
+        && proj.getShooter() instanceof Player shooter) {
+      attacker = shooter;
+    }
+    if (attacker != null) {
+      touch(attacker.getUniqueId());
+      if (e.getFinalDamage() > 0) {
+        TeleportService.noteDamage(attacker.getUniqueId());
+      }
     }
   }
 

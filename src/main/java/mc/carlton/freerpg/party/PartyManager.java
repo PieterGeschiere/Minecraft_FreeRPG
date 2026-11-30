@@ -309,8 +309,8 @@ public final class PartyManager {
 
   /** Disbands without any permission check (admin and inactivity). */
   public void disbandParty(Party party, UUID actor) {
-    emit(PartyEventType.DISBANDED, party, actor, null);
     remove(party.name());
+    emit(PartyEventType.DISBANDED, party, actor, null);
   }
 
   public PartyResult adminKick(UUID target) {

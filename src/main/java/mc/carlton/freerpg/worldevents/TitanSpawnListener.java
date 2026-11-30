@@ -108,6 +108,7 @@ public final class TitanSpawnListener implements Listener {
     if (health != null) {
       mob.setHealth(health.getValue());
     }
+    EntityTags.set(mob, TITAN_TAG);
     mob.setMetadata(TITAN_TAG, new FixedMetadataValue(FreeRPG.getPlugin(FreeRPG.class), size));
     WorldEventEffects.titanSpawn(mob);
   }

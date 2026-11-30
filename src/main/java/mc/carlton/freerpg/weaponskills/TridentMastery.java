@@ -192,7 +192,8 @@ public class TridentMastery implements Listener {
       if (bonus > 0) {
         e.setDamage(e.getDamage() * (1 + bonus));
       }
-      double distance = Math.min(50, p.getLocation().distance(target.getLocation()));
+      double distance = p.getWorld().equals(target.getWorld())
+          ? Math.min(50, p.getLocation().distance(target.getLocation())) : 0.0;
       exp = expValue("throwBase", 25) + expValue("throwPerDamage", 5) * e.getFinalDamage()
           + expValue("throwPerBlock", 3) * distance;
       if (data.getSkill(BARBED_TIPS) > 0) {

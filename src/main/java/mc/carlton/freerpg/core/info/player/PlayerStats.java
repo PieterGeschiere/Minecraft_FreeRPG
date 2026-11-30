@@ -2,20 +2,20 @@ package mc.carlton.freerpg.core.info.player;
 
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.entity.Player;
 
 public class PlayerStats {
 
-  static Map<UUID, Map<String, ArrayList<Number>>> player_statsMap = new HashMap<UUID, Map<String, ArrayList<Number>>>();
-  static Map<UUID, Number> player_LoginTime = new HashMap<>();
-  static Map<UUID, Number> player_playTime = new HashMap<>();
-  static Map<UUID, String> player_language = new HashMap<>();
-  static Map<UUID, Map<String, Integer>> playerSkillToggleEXPBar = new HashMap<>();
-  static Map<UUID, Map<String, Integer>> playerSkillToggleAbility = new HashMap<>();
-  static Map<UUID, Boolean> playerAreStatsSaved = new HashMap<>();
+  static Map<UUID, Map<String, ArrayList<Number>>> player_statsMap = new ConcurrentHashMap<>();
+  static Map<UUID, Number> player_LoginTime = new ConcurrentHashMap<>();
+  static Map<UUID, Number> player_playTime = new ConcurrentHashMap<>();
+  static Map<UUID, String> player_language = new ConcurrentHashMap<>();
+  static Map<UUID, Map<String, Integer>> playerSkillToggleEXPBar = new ConcurrentHashMap<>();
+  static Map<UUID, Map<String, Integer>> playerSkillToggleAbility = new ConcurrentHashMap<>();
+  static Map<UUID, Boolean> playerAreStatsSaved = new ConcurrentHashMap<>();
   //This class is very messy, it would be better if I created a class to store all these stats for each player,
   // And used a hashmap to assign that class to a UUID, but that would take major restructuring
   private UUID uuid;
@@ -37,6 +37,11 @@ public class PlayerStats {
     }
   }
 
+  /** Returns the global stats map without registering a phantom UUID entry. */
+  public static Map<UUID, Map<String, ArrayList<Number>>> getAllPlayerData() {
+    return player_statsMap;
+  }
+
   public Map<UUID, Map<String, ArrayList<Number>>> getData() {
     if (!player_statsMap.containsKey(uuid)) {
       PlayerStatsLoadIn loadInPlayer = new PlayerStatsLoadIn(uuid);
@@ -48,7 +53,14 @@ public class PlayerStats {
 
   //Getters and setters for entire playerbase map
   public void setData(Map<UUID, Map<String, ArrayList<Number>>> playerStatsMap) {
-    PlayerStats.player_statsMap = playerStatsMap;
+    if (playerStatsMap == null || playerStatsMap == PlayerStats.player_statsMap) {
+      return;
+    }
+    if (playerStatsMap instanceof ConcurrentHashMap) {
+      PlayerStats.player_statsMap = playerStatsMap;
+    } else {
+      PlayerStats.player_statsMap = new ConcurrentHashMap<>(playerStatsMap);
+    }
   }
 
   //Getters and setters for single player stats
@@ -133,14 +145,16 @@ public class PlayerStats {
     if (!player_language.containsKey(uuid)) {
       PlayerStatsLoadIn loadInPlayer = new PlayerStatsLoadIn(uuid);
       String language = loadInPlayer.getPlayerLanguage();
-      player_language.put(uuid, language);
+      player_language.put(uuid, language != null ? language : "enUs");
     }
     return player_language.get(uuid);
   }
 
   //Getters and setters for player language
   public void setPlayerLanguage(String language) {
-    player_language.put(uuid, language);
+    if (language != null) {
+      player_language.put(uuid, language);
+    }
   }
 
   //Getters and setters for toggle ability/exp bar

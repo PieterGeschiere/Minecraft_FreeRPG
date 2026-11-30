@@ -19,7 +19,7 @@ public class YMLManager {
 
   public void updateCheckYML(String fileName) {
     Plugin plugin = FreeRPG.getPlugin(FreeRPG.class);
-    File f0 = new File(plugin.getDataFolder(), "config.yml");
+    File f0 = new File(plugin.getDataFolder(), "advancedConfig.yml");
     f0.setReadable(true, false);
     f0.setWritable(true, false);
     FileConfiguration config = YamlConfiguration.loadConfiguration(f0);

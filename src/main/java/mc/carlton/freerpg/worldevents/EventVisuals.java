@@ -86,6 +86,10 @@ public final class EventVisuals {
   private static void updateBar(Player player, ActiveEvent event, WorldEvent logic) {
     WorldEventType type = event.type();
     if (!WorldEventConfig.effect(type, "bossBar", true)) {
+      BossBar existing = BARS.remove(player.getUniqueId());
+      if (existing != null) {
+        existing.removeAll();
+      }
       return;
     }
     BossBar bar = BARS.computeIfAbsent(player.getUniqueId(),

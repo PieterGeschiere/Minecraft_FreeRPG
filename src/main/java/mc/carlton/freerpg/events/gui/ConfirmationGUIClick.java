@@ -39,6 +39,10 @@ public class ConfirmationGUIClick implements Listener {
       Player p = (Player) e.getWhoClicked();
       Inventory inv = e.getClickedInventory();
       if (e.getCurrentItem() != null) {
+        if (inv == null || inv.getItem(4) == null) {
+          e.setCancelled(true);
+          return;
+        }
         String skillName = "";
         Material indicator = inv.getItem(4).getType();
         switch (indicator) {
@@ -104,6 +108,7 @@ public class ConfirmationGUIClick implements Listener {
           int refundCost = (int) soulsInfo.get(1);
           int souls = (int) pStatAll.get("global").get(20);
           if (!loadConfig.getAllowedSkillsMap().getOrDefault(skillName, true)) {
+            e.setCancelled(true);
             p.closeInventory(); // a disabled (or retired) skill cannot be refunded
             return;
           }

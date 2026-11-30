@@ -156,6 +156,9 @@ public class FrpgTabCompleter implements TabCompleter {
           return filter(java.util.List.of("disband", "kick", "reload", "info"), last);
         }
         if (args.length == 3 && !args[1].equalsIgnoreCase("reload")) {
+          if (mc.carlton.freerpg.party.Parties.manager() == null) {
+            return new ArrayList<>();
+          }
           List<String> names = new ArrayList<>();
           for (mc.carlton.freerpg.party.Party party
               : mc.carlton.freerpg.party.Parties.manager().all()) {
@@ -171,6 +174,12 @@ public class FrpgTabCompleter implements TabCompleter {
       // /frpg <command> [skill]
       case "skilltree":
       case "skilltreegui":
+        if (args.length == 2) {
+          List<String> options = new ArrayList<>(SKILLS);
+          options.add("global");
+          return filter(options, last);
+        }
+        return new ArrayList<>();
       case "skillconfiggui":
       case "skillconfig":
       case "skillconfigurationgui":

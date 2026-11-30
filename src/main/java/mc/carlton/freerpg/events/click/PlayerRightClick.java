@@ -27,6 +27,7 @@ import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
@@ -73,8 +74,10 @@ public class PlayerRightClick implements Listener {
       //Right clicking blocks
       if (a.equals(Action.RIGHT_CLICK_BLOCK)) {
         //Composter EXP
-        Farming farmingClass = new Farming(p);
-        farmingClass.composterEXP(e.getClickedBlock());
+        if (e.useInteractedBlock() != Event.Result.DENY) {
+          Farming farmingClass = new Farming(p);
+          farmingClass.composterEXP(e.getClickedBlock());
+        }
 
         //Repair
         if (mc.carlton.freerpg.utils.game.RepairStations.isRepairStation(e.getClickedBlock())
@@ -224,7 +227,7 @@ public class PlayerRightClick implements Listener {
               || e.getClickedBlock().getType() == Material.DIRT_PATH)) {
             Farming farmingClass = new Farming(p);
             farmingClass.initiateAbility();
-          } else {
+          } else if (e.useInteractedBlock() != Event.Result.DENY) {
             Material blockAbove = e.getClickedBlock().getRelative(0, 1, 0).getType();
             if (blockAbove == Material.AIR || blockAbove == Material.CAVE_AIR
                 || blockAbove == Material.VOID_AIR) {
@@ -238,7 +241,8 @@ public class PlayerRightClick implements Listener {
           farmingClass.initiateAbility();
         }
 
-      } else if (itemInHandType == Material.BONE_MEAL && a.equals(Action.RIGHT_CLICK_BLOCK)) {
+      } else if (itemInHandType == Material.BONE_MEAL && a.equals(Action.RIGHT_CLICK_BLOCK)
+          && e.useInteractedBlock() != Event.Result.DENY) {
         Farming farmingClass = new Farming(p);
         farmingClass.fertilizerSave(e.getClickedBlock());
       }

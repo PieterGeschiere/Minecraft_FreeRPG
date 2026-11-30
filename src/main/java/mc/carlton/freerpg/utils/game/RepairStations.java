@@ -156,16 +156,22 @@ public class RepairStations implements Listener {
 
   /** True if the block works as a repair station (any iron block when stations are disabled). */
   public static boolean isRepairStation(Block block) {
+    if (block.getType() != Material.IRON_BLOCK) {
+      return false;
+    }
     if (!enabled) {
-      return block.getType() == Material.IRON_BLOCK;
+      return true;
     }
     return REPAIR.equals(getStationType(block));
   }
 
   /** True if the block works as a salvage station (any gold block when stations are disabled). */
   public static boolean isSalvageStation(Block block) {
+    if (block.getType() != Material.GOLD_BLOCK) {
+      return false;
+    }
     if (!enabled) {
-      return block.getType() == Material.GOLD_BLOCK;
+      return true;
     }
     return SALVAGE.equals(getStationType(block));
   }
@@ -196,7 +202,7 @@ public class RepairStations implements Listener {
     }
   }
 
-  @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   void onBreak(BlockBreakEvent e) {
     if (!enabled) {
       return;

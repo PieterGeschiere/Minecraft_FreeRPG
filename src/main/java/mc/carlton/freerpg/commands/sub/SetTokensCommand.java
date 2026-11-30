@@ -99,6 +99,10 @@ public class SetTokensCommand implements SubCommand {
       commandHelper.sendImproperArgumentsMessage();
       return true; //Improper arguemnt (token type not global, skill, or passive)
     }
+    if (skillName.equalsIgnoreCase("global") && !tokenType.equalsIgnoreCase("global")) {
+      commandHelper.sendImproperArgumentsMessage();
+      return true; //Global has no skill/passive tokens
+    }
 
     ChangeStats increaseStats = new ChangeStats(target);
     if (tokenType.equalsIgnoreCase("global")) {

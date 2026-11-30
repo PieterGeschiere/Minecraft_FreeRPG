@@ -46,6 +46,9 @@ public class AffixListener implements Listener {
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   void onHit(EntityDamageByEntityEvent e) {
+    if (mc.carlton.freerpg.elites.affix.Thorns.isReflecting()) {
+      return;
+    }
     LivingEntity mob = eliteAttacker(e);
     if (mob == null || !(e.getEntity() instanceof LivingEntity victim)) {
       return;

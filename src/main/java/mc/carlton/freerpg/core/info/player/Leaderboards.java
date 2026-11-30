@@ -22,7 +22,7 @@ public class Leaderboards {
   static Map<String, Map<String, PlayerLeaderboardStat>> playerName_to_personalSkillLeaderboards = new ConcurrentHashMap<>();
   static boolean leaderboardsLoaded;
   static List<String> leaderboardNames = new ArrayList<>();
-  static boolean leaderboardUpdating;
+  static volatile boolean leaderboardUpdating;
 
   public boolean isLeaderboardsLoaded() {
     return leaderboardsLoaded;
@@ -53,11 +53,6 @@ public class Leaderboards {
 
   public void initializeNewPlayer(Player p) {
     UUID playerUUID = p.getUniqueId();
-    if (playerUUID_to_personalSkillLeaderboards.containsKey(
-        playerUUID)) { //Player is already loaded in (i.e not new)
-      updatePlayerName(p); //Updates the player's username if it has changed
-      return;
-    }
     if (leaderboardUpdating) {
       Plugin plugin = FreeRPG.getPlugin(FreeRPG.class);
       new BukkitRunnable() {
@@ -68,8 +63,20 @@ public class Leaderboards {
       }.runTaskLater(plugin, 20);
       return;
     }
-    PlayerStats playerStats = new PlayerStats(p);
+    boolean alreadyLoaded = playerUUID_to_personalSkillLeaderboards.containsKey(playerUUID);
+    if (alreadyLoaded) {
+      updatePlayerName(p); //Updates the player's username if it has changed
+    }
+    Map<String, PlayerLeaderboardStat> existing =
+        playerUUID_to_personalSkillLeaderboards.get(playerUUID);
+    PlayerStats playerStats = null;
     for (String leaderBoardName : leaderboardNames) {
+      if (existing != null && existing.containsKey(leaderBoardName)) {
+        continue;
+      }
+      if (playerStats == null) {
+        playerStats = new PlayerStats(p);
+      }
       PlayerLeaderboardStat player;
       if (leaderBoardName.equalsIgnoreCase("global")) {
         int level = (int) playerStats.getPlayerData().get(leaderBoardName).get(0);
@@ -87,6 +94,43 @@ public class Leaderboards {
       leaderboard.add(player);
       leaderboards.put(leaderBoardName, leaderboard);
       addPlayerLeaderboardProfilePointer(playerUUID, p.getName(), leaderBoardName, player);
+    }
+  }
+
+  /**
+   * Backfills any newly added skills (e.g. building, aeronautics) for players loaded from an
+   * older leaderboards.yml so personal skill lookups never return null.
+   */
+  public void ensureAllSkillsForLoadedPlayers() {
+    for (Map.Entry<UUID, Map<String, PlayerLeaderboardStat>> entry
+        : playerUUID_to_personalSkillLeaderboards.entrySet()) {
+      UUID playerUUID = entry.getKey();
+      Map<String, PlayerLeaderboardStat> personal = entry.getValue();
+      if (personal == null || personal.isEmpty()) {
+        continue;
+      }
+      String playerName = null;
+      for (PlayerLeaderboardStat stat : personal.values()) {
+        if (stat != null && stat.get_pName() != null) {
+          playerName = stat.get_pName();
+          break;
+        }
+      }
+      if (playerName == null) {
+        continue;
+      }
+      for (String leaderBoardName : leaderboardNames) {
+        if (personal.containsKey(leaderBoardName)) {
+          continue;
+        }
+        if (leaderBoardName.equalsIgnoreCase("global")) {
+          addPlayerGlobalStat(playerUUID, playerName, 0, 0);
+        } else if (leaderBoardName.equalsIgnoreCase("playTime")) {
+          addPlayerTimeStat(playerUUID, playerName, 0L);
+        } else {
+          addPlayerSkillStat(playerUUID, playerName, 0, leaderBoardName);
+        }
+      }
     }
   }
 
@@ -134,6 +178,7 @@ public class Leaderboards {
   public void sortAllLeaderBoards(boolean forceSort) {
     if (!forceSort) {
       sortAllLeaderBoards();
+      return;
     }
     for (String leaderBoardName : leaderboardNames) {
       sortLeaderBoard(leaderBoardName, forceSort);
@@ -150,38 +195,23 @@ public class Leaderboards {
       updateLeaderboard("playTime");
     }
     ArrayList<PlayerLeaderboardStat> leaderboard = leaderboards.get(skillName);
-    leaderboard.sort(new Comparator<PlayerLeaderboardStat>() {
-      @Override
-      public int compare(PlayerLeaderboardStat o1, PlayerLeaderboardStat o2) {
-        if (o1.get_sortedStat().doubleValue() < o2.get_sortedStat().doubleValue()) {
-          return 1;
-        } else {
-          return -1;
-        }
-      }
-    });
+    leaderboard.sort((o1, o2) -> Double.compare(
+        o2.get_sortedStat().doubleValue(), o1.get_sortedStat().doubleValue()));
     leaderboards.put(skillName, leaderboard);
   }
 
   public void sortLeaderBoard(String skillName, boolean forceSort) {
     if (!forceSort) {
       sortLeaderBoard(skillName);
+      return;
     }
     if (skillName.equalsIgnoreCase(
         "playTime")) { //PlayTime doesn't update dynamically like the others,
       updateLeaderboard("playTime");
     }
     ArrayList<PlayerLeaderboardStat> leaderboard = leaderboards.get(skillName);
-    leaderboard.sort(new Comparator<PlayerLeaderboardStat>() {
-      @Override
-      public int compare(PlayerLeaderboardStat o1, PlayerLeaderboardStat o2) {
-        if (o1.get_sortedStat().doubleValue() < o2.get_sortedStat().doubleValue()) {
-          return 1;
-        } else {
-          return -1;
-        }
-      }
-    });
+    leaderboard.sort((o1, o2) -> Double.compare(
+        o2.get_sortedStat().doubleValue(), o1.get_sortedStat().doubleValue()));
   }
 
   public void updateAllLeaderboards() {
@@ -245,6 +275,7 @@ public class Leaderboards {
   public void updateLeaderboard(String leaderboardName, boolean forceUpdate) {
     if (!forceUpdate) {
       updateLeaderboard(leaderboardName);
+      return;
     }
     for (UUID playerUUID : playerUUID_to_personalSkillLeaderboards.keySet()) {
       if (Bukkit.getPlayer(playerUUID) != null) {
@@ -345,9 +376,15 @@ public class Leaderboards {
 
   public void updatePlayerStats(UUID playerUUID, String skillName, Number sortedStat,
       Object stat2) {
-    PlayerLeaderboardStat player = playerUUID_to_personalSkillLeaderboards.get(playerUUID)
-        .get(skillName);
-    player.updateStats(sortedStat, stat2);
+    Map<String, PlayerLeaderboardStat> personal =
+        playerUUID_to_personalSkillLeaderboards.get(playerUUID);
+    if (personal == null) {
+      return;
+    }
+    PlayerLeaderboardStat player = personal.get(skillName);
+    if (player != null) {
+      player.updateStats(sortedStat, stat2);
+    }
   }
 
   public PlayerLeaderboardStat getPlayerStatAtLeaderBoardPosition(String leaderboardName,
@@ -357,6 +394,9 @@ public class Leaderboards {
     }
     sortLeaderBoard(leaderboardName);
     ArrayList<PlayerLeaderboardStat> leaderboard = leaderboards.get(leaderboardName);
+    if (leaderboard == null || leaderboard.isEmpty()) {
+      return null;
+    }
 
     if (position < 1) {
       position = 1;
@@ -447,23 +487,13 @@ public class Leaderboards {
           playerUUID);
       for (String leaderboadName : playerLeaderboardStats.keySet()) {
         PlayerLeaderboardStat playerLeaderboardStat = playerLeaderboardStats.get(leaderboadName);
-        if (!playerLeaderboardStat.get_pName().equals(
-            currentName)) { //Name associated with this leaderboard stat does not correspond with player's current name
-          if (!playerLeaderboardStat.get_pName().equals(
-              oldName)) { //This name has not been removed from playerName_to_personalSkillLeaderboards yet
-            /*
-             * This conditional should always be met for the first playerLeaderBoard stat with an incorrect name, because currentName == oldName initialially
-             * The username is removed from playerName_to_personalSkillLeaderboards and oldName is updated.
-             * It SHOULD be true that every stat in playerLeaderboardStats shares the same old name, so this conditional should not fire again
-             * I use a general approach here to be safe, and assume that playerLeaderboardStats could contain stats with many different names. If this is the case,
-             * then these wrong names will be removed from playerName_to_personalSkillLeaderboards as well (if they are in the map)
-             */
-            playerName_to_personalSkillLeaderboards.remove(
-                oldName); //Removes old name key, if present
-            oldName = playerLeaderboardStat.get_pName(); //Updates oldName
+        String recordedName = playerLeaderboardStat.get_pName();
+        if (recordedName != null && !recordedName.equals(currentName)) {
+          if (!recordedName.equals(oldName)) {
+            playerName_to_personalSkillLeaderboards.remove(recordedName);
+            oldName = recordedName;
           }
-          playerLeaderboardStat.set_pName(
-              currentName); //Updates pName to the current name. This is the name that will be saved to leaderboards.yml and displayed on /frpg top {skillName}
+          playerLeaderboardStat.set_pName(currentName);
         }
       }
       playerName_to_personalSkillLeaderboards.put(currentName,

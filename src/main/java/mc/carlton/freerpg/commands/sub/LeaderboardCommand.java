@@ -79,6 +79,7 @@ public class LeaderboardCommand implements SubCommand {
       } else {
         sender.sendMessage("Leaderboard is not yet loaded, try again soon");
       }
+      return;
     }
     //Sorts and Updates leaderboard (if dynamic updates are on)
     getStats.sortLeaderBoard(skillName);

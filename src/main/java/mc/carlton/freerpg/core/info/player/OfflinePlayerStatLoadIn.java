@@ -16,7 +16,6 @@ import org.bukkit.scheduler.BukkitRunnable;
 public class OfflinePlayerStatLoadIn {
 
   Plugin plugin = FreeRPG.getPlugin(FreeRPG.class);
-  private int safeDeleteTaskID;
 
   public void loadInOfflinePlayers() {
     RecentLogouts recentLogouts = new RecentLogouts();
@@ -75,9 +74,7 @@ public class OfflinePlayerStatLoadIn {
   }
 
   public void unloadAllOfflinePlayers() {
-    //One of the rare cases we need to access the playerStats class without a player, so we use a random UUID
-    PlayerStats allStats = new PlayerStats(UUID.randomUUID());
-    for (UUID playerUUID : allStats.getData().keySet()) {
+    for (UUID playerUUID : PlayerStats.getAllPlayerData().keySet()) {
       unloadOfflinePlayer(playerUUID);
     }
   }
@@ -87,19 +84,18 @@ public class OfflinePlayerStatLoadIn {
   }
 
   public void safeRemovePlayer(UUID playerUUID) {
-    int taskID = new BukkitRunnable() {
+    new BukkitRunnable() {
       @Override
       public void run() {
         PlayerStats playerStats = new PlayerStats(playerUUID);
         if (isPlayerOnline(playerUUID)) { //We don't want to remove the stats of an online player
-          Bukkit.getScheduler().cancelTask(safeDeleteTaskID);
+          this.cancel();
         } else if (playerStats.arePlayerStatsSaved()) {
           playerStats.removePlayer();
-          Bukkit.getScheduler().cancelTask(safeDeleteTaskID);
+          this.cancel();
         }
       }
-    }.runTaskTimer(plugin, 1, 50).getTaskId();
-    safeDeleteTaskID = taskID;
+    }.runTaskTimer(plugin, 1, 50);
   }
 
   public boolean isPlayerOnline(UUID playerUUID) {

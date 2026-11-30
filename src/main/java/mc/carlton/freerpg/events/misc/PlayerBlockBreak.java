@@ -108,11 +108,11 @@ public class PlayerBlockBreak implements Listener {
           miningClass.veinMiner(block, blockType);
         } else {
           Smelting smeltingClass = new Smelting(p);
-          smeltingClass.flamePick(block, world, blockType, true);
+          smeltingClass.flamePick(block, world, blockType, natural);
         }
       } else {
         Smelting smeltingClass = new Smelting(p);
-        smeltingClass.flamePick(block, world, blockType, true);
+        smeltingClass.flamePick(block, world, blockType, natural);
       }
     } else if (diggingEXP.containsKey(blockType) && natural) {
       if (!configLoad.getAllowedSkillsMap().get("digging")) {

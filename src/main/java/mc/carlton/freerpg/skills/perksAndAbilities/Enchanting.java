@@ -1,9 +1,10 @@
 package mc.carlton.freerpg.skills.perksAndAbilities;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import mc.carlton.freerpg.config.ConfigLoad;
 import mc.carlton.freerpg.utils.game.PerkEffects;
 import mc.carlton.freerpg.utils.game.PsuedoEnchanting;
@@ -18,11 +19,18 @@ import org.bukkit.scheduler.BukkitRunnable;
 
 public class Enchanting extends Skill {
 
-  static Map<Player, EnchantmentOffer[]> offersHolder = new HashMap<Player, EnchantmentOffer[]>();
+  private record OfferSnapshot(Enchantment enchantment, int level, int originalCost,
+                               int discountedCost) {
+  }
+
+  static final Map<UUID, OfferSnapshot[]> offersHolder = new ConcurrentHashMap<>();
   Random rand = new Random(); //Random class Import
   private String skillName = "enchanting";
   private boolean runMethods;
 
+  public static void forget(UUID uuid) {
+    offersHolder.remove(uuid);
+  }
 
   public Enchanting(Player p) {
     super(p);
@@ -50,18 +58,23 @@ public class Enchanting extends Skill {
     if (!runMethods) {
       return oldOffers;
     }
-    if (oldOffers.length == 0) {
+    if (oldOffers == null || oldOffers.length == 0) {
       return oldOffers;
     }
-    offersHolder.put(p, oldOffers.clone());
     Map<String, ArrayList<Number>> pStat = pStatClass.getPlayerData();
     int levelSubtract = (int) pStat.get(skillName).get(7);
-    for (EnchantmentOffer offer : oldOffers) {
+    OfferSnapshot[] snapshots = new OfferSnapshot[oldOffers.length];
+    for (int i = 0; i < oldOffers.length; i++) {
+      EnchantmentOffer offer = oldOffers[i];
       if (offer != null) {
-        int newCost = Math.max(offer.getCost() - levelSubtract, 1);
+        int originalCost = offer.getCost();
+        int newCost = Math.max(originalCost - levelSubtract, 1);
+        snapshots[i] = new OfferSnapshot(offer.getEnchantment(), offer.getEnchantmentLevel(),
+            originalCost, newCost);
         offer.setCost(newCost);
       }
     }
+    offersHolder.put(p.getUniqueId(), snapshots);
     return oldOffers;
   }
 
@@ -70,30 +83,55 @@ public class Enchanting extends Skill {
     if (!runMethods) {
       return;
     }
-    EnchantmentOffer[] originalOffers = offersHolder.get(p);
-    Enchantment enchant0 = originalOffers[buttonClicked].getEnchantment();
-    int level0 = originalOffers[buttonClicked].getEnchantmentLevel();
-    int cost0 = originalOffers[buttonClicked].getCost();
+    OfferSnapshot[] originalOffers = offersHolder.remove(p.getUniqueId());
+    if (originalOffers == null || buttonClicked < 0 || buttonClicked >= originalOffers.length
+        || originalOffers[buttonClicked] == null) {
+      return;
+    }
+    OfferSnapshot chosen = originalOffers[buttonClicked];
+    Enchantment enchant0 = chosen.enchantment();
+    int level0 = chosen.level();
+    int cost0 = chosen.originalCost();
     increaseStats.changeEXP(skillName, expMap.get("enchantItem_EXPperLevelOfCost") * cost0);
     PerkEffects.enchanted(p);
+    // Only re-roll when a discount actually lowered the cost AND PsuedoEnchanting supports the item;
+    // otherwise keep vanilla's enchantments intact (preserving modern gear like maces/spears/copper).
+    if (cost0 <= chosen.discountedCost()) {
+      return;
+    }
+    PsuedoEnchanting fakeEnchant = new PsuedoEnchanting();
+    if (!fakeEnchant.supports(enchantedItem.getType())) {
+      return;
+    }
     new BukkitRunnable() {
       @Override
       public void run() {
+        if (!p.isOnline()) {
+          return;
+        }
         if (enchantedItem.getType() != Material.BOOK) {
-          for (Enchantment enchant : enchantedItem.getEnchantments().keySet()) {
+          for (Enchantment enchant : new ArrayList<>(enchantedItem.getEnchantments().keySet())) {
             enchantedItem.removeEnchantment(enchant);
           }
           enchantedItem.addUnsafeEnchantment(enchant0, level0);
-          PsuedoEnchanting fakeEnchant = new PsuedoEnchanting();
           fakeEnchant.addEnchant(enchantedItem, cost0, false);
         } else {
-          ItemStack newBook = new ItemStack(Material.ENCHANTED_BOOK, 1);
-          EnchantmentStorageMeta bookMeta = (EnchantmentStorageMeta) newBook.getItemMeta();
+          // Modify the resulting enchanted book in-place only if it is still in the table slot,
+          // preventing duplication if the player took it or closed the table on the same tick.
+          ItemStack slotItem = enchantingInventory.getItem();
+          if (slotItem == null || slotItem.getType() != Material.ENCHANTED_BOOK) {
+            return;
+          }
+          EnchantmentStorageMeta bookMeta = (EnchantmentStorageMeta) slotItem.getItemMeta();
+          if (bookMeta == null) {
+            return;
+          }
+          for (Enchantment stored : new ArrayList<>(bookMeta.getStoredEnchants().keySet())) {
+            bookMeta.removeStoredEnchant(stored);
+          }
           bookMeta.addStoredEnchant(enchant0, level0, false);
-          newBook.setItemMeta(bookMeta);
-          PsuedoEnchanting fakeEnchant = new PsuedoEnchanting();
-          fakeEnchant.addEnchant(newBook, cost0, false);
-          enchantingInventory.setItem(newBook);
+          slotItem.setItemMeta(bookMeta);
+          fakeEnchant.addEnchant(slotItem, cost0, false);
         }
 
       }

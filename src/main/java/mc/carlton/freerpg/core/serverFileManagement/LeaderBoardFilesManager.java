@@ -118,6 +118,7 @@ public class LeaderBoardFilesManager {
         }
       }
     }
+    leaderboards.ensureAllSkillsForLoadedPlayers();
     leaderboards.sortAllLeaderBoards(true); //Sorts all leaderboards
     leaderboards.setLeaderboardsLoaded(true);
   }

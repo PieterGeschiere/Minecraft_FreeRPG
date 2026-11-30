@@ -11,6 +11,7 @@ import org.bukkit.event.enchantment.EnchantItemEvent;
 import org.bukkit.event.entity.EntityBreedEvent;
 import org.bukkit.event.entity.EntityTameEvent;
 import org.bukkit.event.inventory.FurnaceExtractEvent;
+import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerShearEntityEvent;
 import org.bukkit.inventory.MerchantInventory;
@@ -65,8 +66,12 @@ public final class QuestListener implements Listener {
     if (!(e.getWhoClicked() instanceof Player p) || e.getRecipe() == null) {
       return;
     }
-    int perCraft = Math.max(1, e.getRecipe().getResult().getAmount());
-    int crafts = 1;
+    ItemStack result = e.getRecipe().getResult();
+    if (result == null || result.getType().isAir()) {
+      return;
+    }
+    int perCraft = Math.max(1, result.getAmount());
+    int crafts;
     if (e.isShiftClick()) {
       int smallest = Integer.MAX_VALUE;
       for (ItemStack stack : e.getInventory().getMatrix()) {
@@ -74,7 +79,17 @@ public final class QuestListener implements Listener {
           smallest = Math.min(smallest, stack.getAmount());
         }
       }
-      crafts = smallest == Integer.MAX_VALUE ? 1 : smallest;
+      int maxByMatrix = smallest == Integer.MAX_VALUE ? 1 : smallest;
+      int maxBySpace = freeSpaceFor(p.getInventory().getStorageContents(), result) / perCraft;
+      crafts = Math.min(maxByMatrix, maxBySpace);
+      if (crafts <= 0) {
+        return;
+      }
+    } else {
+      if (!canTakeSingleResult(e.getAction(), e.getCursor(), result)) {
+        return;
+      }
+      crafts = 1;
     }
     Quests.record(p, QuestType.CRAFT_ITEMS, Set.of("ANY"), perCraft * crafts);
   }
@@ -105,8 +120,52 @@ public final class QuestListener implements Listener {
         && e.getClickedInventory() == e.getInventory()
         && e.getCurrentItem() != null && !e.getCurrentItem().getType().isAir()
         && e.getWhoClicked() instanceof Player p) {
+      ItemStack result = e.getCurrentItem();
+      if (e.isShiftClick()) {
+        if (freeSpaceFor(p.getInventory().getStorageContents(), result) < result.getAmount()) {
+          return;
+        }
+      } else if (!canTakeSingleResult(e.getAction(), e.getCursor(), result)) {
+        return;
+      }
       Quests.record(p, QuestType.TRADE_VILLAGERS, Set.of("ANY"), 1);
     }
+  }
+
+  static boolean canTakeSingleResult(InventoryAction action, ItemStack cursor, ItemStack result) {
+    boolean cursorEmpty = cursor == null || cursor.getType().isAir();
+    boolean similar = !cursorEmpty && cursor.isSimilar(result);
+    int cursorAmount = cursorEmpty ? 0 : cursor.getAmount();
+    return canTakeSingleResult(action, cursorEmpty, similar, cursorAmount, result.getAmount(),
+        result.getMaxStackSize());
+  }
+
+  static boolean canTakeSingleResult(InventoryAction action, boolean cursorEmpty,
+      boolean cursorSimilar, int cursorAmount, int resultAmount, int maxStackSize) {
+    if (action == null || action == InventoryAction.NOTHING) {
+      return false;
+    }
+    if (action == InventoryAction.DROP_ONE_SLOT || action == InventoryAction.DROP_ALL_SLOT
+        || action == InventoryAction.HOTBAR_SWAP || action == InventoryAction.HOTBAR_MOVE_AND_READD) {
+      return true;
+    }
+    if (cursorEmpty) {
+      return true;
+    }
+    return cursorSimilar && cursorAmount + resultAmount <= maxStackSize;
+  }
+
+  static int freeSpaceFor(ItemStack[] storage, ItemStack item) {
+    int maxStack = Math.max(1, item.getMaxStackSize());
+    int space = 0;
+    for (ItemStack slot : storage) {
+      if (slot == null || slot.getType().isAir()) {
+        space += maxStack;
+      } else if (slot.isSimilar(item) && slot.getAmount() < maxStack) {
+        space += maxStack - slot.getAmount();
+      }
+    }
+    return space;
   }
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -118,7 +177,9 @@ public final class QuestListener implements Listener {
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   public void onShear(PlayerShearEntityEvent e) {
-    Quests.record(e.getPlayer(), QuestType.SHEAR_SHEEP, Set.of("ANY"), 1);
+    if (e.getEntity() instanceof org.bukkit.entity.Sheep) {
+      Quests.record(e.getPlayer(), QuestType.SHEAR_SHEEP, Set.of("ANY"), 1);
+    }
   }
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

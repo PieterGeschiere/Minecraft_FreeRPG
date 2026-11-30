@@ -248,8 +248,8 @@ public class FreeRPGPlaceHolders extends PlaceholderExpansion {
       return formatOutput(identifierParts, totalPassiveTokens, 1);
     } else if (identifierParts[0].equalsIgnoreCase("souls")) {
       return formatOutput(identifierParts, pStats.get("global").get(20), 1);
-    } else if (identifierParts[0].equalsIgnoreCase("totalEXP") || identifier.equalsIgnoreCase(
-        "totalExperience")) {
+    } else if (identifierParts[0].equalsIgnoreCase("totalEXP")
+        || identifierParts[0].equalsIgnoreCase("totalExperience")) {
       return formatOutput(identifierParts, pStats.get("global").get(29), 1);
     } else if (identifierParts[0].equalsIgnoreCase("playTime")) {
       if (identifierParts.length > 1) {
@@ -279,11 +279,11 @@ public class FreeRPGPlaceHolders extends PlaceholderExpansion {
     }
 
     //All skill specific requests
-    if (potentialSkillSpecificRequest) { //We know identifierParts[0] is a skillName
+    if (potentialSkillSpecificRequest && identifierParts.length >= 2) { //We know identifierParts[0] is a skillName
       if (identifierParts[1].equalsIgnoreCase("Level")) { //Level
         return formatOutput(identifierParts, pStats.get(skillName).get(0), 2);
-      } else if (identifierParts[1].equalsIgnoreCase("EXP") || identifier.equalsIgnoreCase(
-          skillName + "experience")) { //Experience
+      } else if (identifierParts[1].equalsIgnoreCase("EXP")
+          || identifierParts[1].equalsIgnoreCase("experience")) { //Experience
         return formatOutput(identifierParts, pStats.get(skillName).get(1), 2);
       } else if (identifierParts[1].equalsIgnoreCase("passiveTokens")) { //Passive Tokens
         return formatOutput(identifierParts, pStats.get(skillName).get(2), 2);
@@ -329,7 +329,12 @@ public class FreeRPGPlaceHolders extends PlaceholderExpansion {
   public String formatOutput(String[] identifierParts, Object value, int formatIdentifierLocation) {
     if (identifierParts.length > formatIdentifierLocation) {
       if (identifierParts[formatIdentifierLocation].equalsIgnoreCase("formatted")) {
-        return String.format("%,d", value);
+        if (value instanceof Double || value instanceof Float) {
+          return String.format("%,.2f", ((Number) value).doubleValue());
+        }
+        if (value instanceof Number) {
+          return String.format("%,d", ((Number) value).longValue());
+        }
       }
     }
     return String.valueOf(value);

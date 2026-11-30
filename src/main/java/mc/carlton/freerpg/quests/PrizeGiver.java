@@ -72,7 +72,9 @@ public final class PrizeGiver {
     }
     if (WeaponSkillConfig.isEnabled()) {
       for (WeaponSkill skill : WeaponSkill.values()) {
-        skills.add(skill.getConfigKey());
+        if (WeaponSkillConfig.getBoolean(skill.getConfigKey() + ".skillAllowed", true)) {
+          skills.add(skill.getConfigKey());
+        }
       }
     }
     return skills;

@@ -69,18 +69,18 @@ public class SkillsGUIclick implements Listener {
               p.performCommand("frpg skills");
             }
             break;
-          case COMPOSTER:
-            if ((int) pStatAll.get("global").get(20) >= 250
+          case COMPOSTER: {
+            ConfigLoad loadConfig = new ConfigLoad();
+            int refundCost = loadConfig.getSoulsInfo().get(1);
+            if ((int) pStatAll.get("global").get(20) >= refundCost
                 && (int) pStatAll.get("global").get(9) > 0) {
               p.performCommand("frpg confirmationGUI " + skillName);
             } else {
               if ((int) pStatAll.get("global").get(9) > 0) {
-                ConfigLoad loadConfig = new ConfigLoad();
-                ArrayList<Integer> soulsInfo = loadConfig.getSoulsInfo();
-                String refundCost = Integer.toString(soulsInfo.get(1));
                 GuiSounds.deny(p);
                 p.sendMessage(
-                    ChatColor.RED + refundCost + " " + langManager.getString("refundSkill"));
+                    ChatColor.RED + Integer.toString(refundCost) + " "
+                        + langManager.getString("refundSkill"));
               } else {
                 GuiSounds.deny(p);
                 p.sendMessage(
@@ -90,6 +90,7 @@ public class SkillsGUIclick implements Listener {
               }
             }
             break;
+          }
           case RED_TERRACOTTA:
             if (e.getSlot() == 13 || e.getSlot() == 31 || e.getSlot() == 7 || e.getSlot() == 43
                 || e.getSlot() == 20 || e.getSlot() == 23) {
@@ -170,11 +171,19 @@ public class SkillsGUIclick implements Listener {
             p.sendMessage(ChatColor.RED + langManager.getString("maxedOutPerk"));
             break;
           case RED_DYE:
-            if (passiveTokens > 0) {
-              upgradePassive(passiveTokens, pStats, e, Integer.MAX_VALUE, 1);
+            int maxLevel1 = passiveMax.findMaxLevel(skillName, 1);
+            int currentLevel1 = pStats.get(4).intValue();
+            if (currentLevel1 >= maxLevel1) {
+              GuiSounds.deny(p);
+              p.sendMessage(ChatColor.RED + langManager.getString("maxedOutPerk"));
+            } else if (passiveTokens > 0) {
+              upgradePassive(passiveTokens, pStats, e, maxLevel1, 1);
               pStatAll.put(skillName, pStats);
               statAll.put(uuid, pStatAll);
               pStatClass.setData(statAll);
+              if (skillName.equals("building")) {
+                mc.carlton.freerpg.events.building.BuildingListener.refreshReach(p);
+              }
             } else {
               GuiSounds.deny(p);
               p.sendMessage(ChatColor.RED + langManager.getString("noPassiveTokens"));

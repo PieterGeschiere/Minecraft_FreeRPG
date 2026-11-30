@@ -160,7 +160,9 @@ public class SpearMastery implements Listener {
 
   @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
   public void onHit(EntityDamageByEntityEvent e) {
-    if (inEffect || !WeaponSkillConfig.isEnabled() || !(e.getDamager() instanceof Player)
+    if (inEffect || !WeaponSkillConfig.isEnabled()
+        || e.getCause() != org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_ATTACK
+        || !(e.getDamager() instanceof Player)
         || !(e.getEntity() instanceof LivingEntity) || e.getEntity() instanceof ArmorStand) {
       return;
     }
@@ -287,6 +289,9 @@ public class SpearMastery implements Listener {
         new ConfigLoad().getExpMapForSkill("swordsmanship"), collector);
     WeaponSkillManager.addExp(killer, SKILL, reward[0] * expValue("killMultiplier", 1.0));
 
+    if (!WeaponSkillConfig.getBoolean(SKILL.getConfigKey() + ".skillAllowed", true)) {
+      return;
+    }
     WeaponSkillData data = WeaponSkillManager.get(killer, SKILL);
     if (data.getSkill(TRIUMPH) > 0) {
       killer.addPotionEffect(new PotionEffect(PotionEffectType.SPEED,

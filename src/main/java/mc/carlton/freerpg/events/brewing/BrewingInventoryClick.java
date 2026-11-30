@@ -91,28 +91,37 @@ public class BrewingInventoryClick implements Listener {
         awkward.setBasePotionType(PotionType.AWKWARD);
         awkwardBottle.setItemMeta(awkward);
         final ItemStack ingredient = e.getCurrentItem();
-        final ItemStack cursorClone = e.getCursor().clone();
+        final ItemStack cursor = e.getCursor();
+        if (cursor == null || cursor.getType() == Material.AIR) {
+          return;
+        }
+        final ItemStack cursorClone = cursor.clone();
         final ItemStack potionSlot1 = e.getInventory().getItem(0);
         final ItemStack potionSlot2 = e.getInventory().getItem(1);
         final ItemStack potionSlot3 = e.getInventory().getItem(2);
         final ItemStack[] potionSlots = {potionSlot1, potionSlot2, potionSlot3};
-        if (cursorClone == null) {
-          return;
-        }
-        if (cursorClone.getType() == Material.AIR) {
-          return;
-        }
-        if (cursorClone.getType() == ingredient.getType()) {
+        if (ingredient != null && cursorClone.getType() == ingredient.getType()) {
           e.setCancelled(true);
           return;
+        }
+        // Only swap custom FreeRPG brewing ingredients into slot 3, and do it synchronously
+        // so closing the brewing stand on the same tick cannot duplicate the cursor stack.
+        if (newIngredients.contains(cursorClone.getType())
+            && !(oldIngredients.contains(cursorClone.getType()))) {
+          e.setCancelled(true);
+          e.getView().setCursor(ingredient != null ? ingredient.clone() : null);
+          brewingInventory.setItem(3, cursorClone);
+          p.updateInventory();
         }
         new BukkitRunnable() {
           @Override
           public void run() {
-            if (!(oldIngredients.contains(cursorClone.getType()))) {
-              e.getView().setCursor(ingredient);
-              e.getClickedInventory().setItem(e.getSlot(), cursorClone);
-              p.updateInventory();
+            if (!p.isOnline()) {
+              return;
+            }
+            ItemStack currentSlot3 = brewingInventory.getItem(3);
+            if (currentSlot3 == null || currentSlot3.getType() != cursorClone.getType()) {
+              return;
             }
             Alchemy alchemyClass = new Alchemy(p);
             if (newIngredients.contains(cursorClone.getType())) {
@@ -155,7 +164,7 @@ public class BrewingInventoryClick implements Listener {
                 || cursorClone.getType() == Material.REDSTONE) {
               boolean[] slotsToCheck = {false, false, false};
               for (int i = 0; i < 3; i++) {
-                if (potionSlots[i] != null) {
+                if (potionSlots[i] != null && potionSlots[i].hasItemMeta()) {
                   if (potionSlots[i].getItemMeta().hasEnchant(Enchantment.LOYALTY)) {
                     slotsToCheck[i] = true;
                   }

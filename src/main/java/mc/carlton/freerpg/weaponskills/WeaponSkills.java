@@ -43,8 +43,9 @@ public class WeaponSkills implements Listener {
         SAVE_INTERVAL_TICKS);
   }
 
-  /** Saves everything, called when the plugin shuts down. */
+  /** Saves everything and clears active HUDs, called when the plugin shuts down. */
   public static void shutdown() {
+    AbilityEffects.shutdown();
     WeaponSkillManager.saveAll();
   }
 

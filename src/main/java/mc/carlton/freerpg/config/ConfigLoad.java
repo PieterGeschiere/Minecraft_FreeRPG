@@ -107,9 +107,20 @@ public class ConfigLoad {
     f.setWritable(true, false);
     FileConfiguration config = YamlConfiguration.loadConfiguration(f);
     File f1 = new File(plugin.getDataFolder(), "advancedConfig.yml");
-    f.setReadable(true, false);
-    f.setWritable(true, false);
+    f1.setReadable(true, false);
+    f1.setWritable(true, false);
     FileConfiguration advancedConfig = YamlConfiguration.loadConfiguration(f1);
+
+    soulsInfo.clear();
+    multipliers.clear();
+    tokensInfo.clear();
+    levelingInfo.clear();
+    diggingInfo.clear();
+    woodcuttingInfo.clear();
+    fishingInfoBaseChances.clear();
+    fishingInfoHotRod.clear();
+    fishingInfoEnchants.clear();
+    timberBreakLimits.clear();
 
     //Useful Label Groups:
     String[] labels = SkillRegistry.labelArray();

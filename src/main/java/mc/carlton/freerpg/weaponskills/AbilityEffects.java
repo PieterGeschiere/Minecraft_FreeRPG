@@ -248,8 +248,21 @@ final class AbilityEffects {
     Hud hud = HUDS.remove(uuid);
     if (hud != null) {
       hud.task.cancel();
-      hud.bar.removeAll();
+      if (hud.bar != null) {
+        hud.bar.removeAll();
+      }
     }
+  }
+
+  /** Cancels all active weapon-skill HUD tasks and removes their boss bars on plugin shutdown. */
+  public static void shutdown() {
+    for (Hud hud : HUDS.values()) {
+      hud.task.cancel();
+      if (hud.bar != null) {
+        hud.bar.removeAll();
+      }
+    }
+    HUDS.clear();
   }
 
   private static void startHud(Player p, WeaponSkill skill, WeaponSkillData data) {

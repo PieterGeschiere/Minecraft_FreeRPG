@@ -62,6 +62,8 @@ public final class BloodMoonEvent implements WorldEvent {
   public void decorate(Player player, ActiveEvent event) {
     if (EliteConfig.bloodMoonEffect("redEdge", true)) {
       BloodMoonVisuals.updateEdge(player);
+    } else {
+      BloodMoonVisuals.clear(player.getUniqueId());
     }
     if (EliteConfig.bloodMoonEffect("particles", true)) {
       BloodMoonVisuals.spawnParticles(player);

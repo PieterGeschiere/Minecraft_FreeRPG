@@ -1,6 +1,7 @@
 package mc.carlton.freerpg.events.misc;
 
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.Map;
 import mc.carlton.freerpg.config.ConfigLoad;
 import mc.carlton.freerpg.core.info.player.PlayerStats;
@@ -13,10 +14,12 @@ import mc.carlton.freerpg.utils.globalVariables.CraftingRecipes;
 import org.bukkit.ChatColor;
 import org.bukkit.Effect;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.CrafterCraftEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.inventory.ItemStack;
 
@@ -62,6 +65,21 @@ public class PlayerCraft implements Listener {
       }
     }
     return crafting;
+  }
+
+  @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+  void onCrafterCraft(CrafterCraftEvent e) {
+    if (isPerkLockedRecipeKey(e.getRecipe().getKey())) {
+      e.setCancelled(true);
+    }
+  }
+
+  static boolean isPerkLockedRecipeKey(NamespacedKey key) {
+    if (key == null || !"freerpg".equalsIgnoreCase(key.getNamespace())) {
+      return false;
+    }
+    String name = key.getKey().toLowerCase(Locale.ROOT);
+    return name.startsWith("frpg_") || name.equals("frpgtippedarrows");
   }
 
   @EventHandler(priority = EventPriority.HIGH)

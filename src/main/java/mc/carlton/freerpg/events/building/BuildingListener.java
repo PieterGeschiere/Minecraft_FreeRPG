@@ -231,14 +231,35 @@ public class BuildingListener implements Listener {
   @EventHandler
   public void onJoin(PlayerJoinEvent e) {
     Plugin plugin = FreeRPG.getPlugin(FreeRPG.class);
-    // stats load asynchronously around login, so refresh a moment later as well
-    Bukkit.getScheduler().runTaskLater(plugin, () -> refreshReach(e.getPlayer()), 40L);
+    Player p = e.getPlayer();
+    Bukkit.getScheduler().runTaskLater(plugin, () -> {
+      if (p.isOnline()) {
+        refreshReach(p);
+      }
+    }, 40L);
   }
 
   @EventHandler
   public void onRespawn(PlayerRespawnEvent e) {
     Plugin plugin = FreeRPG.getPlugin(FreeRPG.class);
-    Bukkit.getScheduler().runTask(plugin, () -> refreshReach(e.getPlayer()));
+    Player p = e.getPlayer();
+    Bukkit.getScheduler().runTask(plugin, () -> {
+      if (p.isOnline()) {
+        refreshReach(p);
+      }
+    });
+  }
+
+  @EventHandler
+  public void onDeath(org.bukkit.event.entity.PlayerDeathEvent e) {
+    clearBreakSpeed(e.getEntity());
+    breakingOwnBlock.remove(e.getEntity().getUniqueId());
+  }
+
+  @EventHandler
+  public void onWorldChange(org.bukkit.event.player.PlayerChangedWorldEvent e) {
+    clearBreakSpeed(e.getPlayer());
+    breakingOwnBlock.remove(e.getPlayer().getUniqueId());
   }
 
   @EventHandler

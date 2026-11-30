@@ -138,8 +138,14 @@ public class Smelting extends Skill {
     furnace.setCookTimeTotal(cookTimeTotal);
     furnace.setCookTime((short) newCookTime);
     ItemStack fuel = furnace.getSnapshotInventory().getFuel();
-    fuel.setAmount(fuel.getAmount() - 1);
-    furnace.getSnapshotInventory().setFuel(fuel);
+    if (fuel != null) {
+      if (fuel.getType() == Material.LAVA_BUCKET) {
+        furnace.getSnapshotInventory().setFuel(new ItemStack(Material.BUCKET));
+      } else {
+        fuel.setAmount(fuel.getAmount() - 1);
+        furnace.getSnapshotInventory().setFuel(fuel);
+      }
+    }
     furnace.update();
 
     int waitTicks = 1;
@@ -152,12 +158,15 @@ public class Smelting extends Skill {
     new BukkitRunnable() {
       @Override
       public void run() {
-        if (checkIfBlockIsFurnace(world, furnaceLoc)) {
-          Furnace runningFurnace = (Furnace) world.getBlockAt(furnaceLoc).getState();
-          double defaultBurnTime = runningFurnace.getBurnTime();
-          runningFurnace.setBurnTime(
-              (short) Math.ceil(3 + (burnLengthMultiplier * defaultBurnTime / speedUpFactor)));
-          runningFurnace.update();
+        try {
+          if (checkIfBlockIsFurnace(world, furnaceLoc)) {
+            Furnace runningFurnace = (Furnace) world.getBlockAt(furnaceLoc).getState();
+            double defaultBurnTime = runningFurnace.getBurnTime();
+            runningFurnace.setBurnTime(
+                (short) Math.ceil(3 + (burnLengthMultiplier * defaultBurnTime / speedUpFactor)));
+            runningFurnace.update();
+          }
+        } finally {
           furnaceUserTracker.removeWaitingOnTaskMap(furnaceLoc);
         }
       }
@@ -184,40 +193,49 @@ public class Smelting extends Skill {
     double chanceDoubleSmelt = doubleSmeltLevel * 0.05
         + mc.carlton.freerpg.worldevents.WorldEvents.flamePickBonus(p);
     double chanceDoubleLogDrop = 0.0005 * doubleDropWoodcuttingLevel;
-    int dropAmount = 1;
-    if (chanceDoubleSmelt > rand.nextDouble()) {
-      dropAmount *= 2;
-    }
-    PerkEffects.flamePick(block, dropAmount > 1);
-    block.setType(Material.AIR);
-    ConfigLoad configLoad = new ConfigLoad();
-    damageTool(configLoad.getDurabilityModifiers().get("flamePick"));
-    if (giveEXP) {
-      increaseStats.changeEXP(skillName, getEXP(blockType));
-    }
-    dropXP(itemGroups.getSmeltingXPMap().get(blockType), block.getLocation());
+    int baseDrops = 1;
     if (itemGroups.getOres().contains(blockType)) {
       if (chanceDoubleOreDrop > rand.nextDouble()) {
         if ((int) pStat.get("mining").get(13) > 0) {
-          dropAmount *= 3;
+          baseDrops *= 3;
         } else {
-          dropAmount *= 2;
+          baseDrops *= 2;
         }
       }
     } else if (ItemGroups.getAllLogs().contains(blockType)) {
       if (chanceDoubleLogDrop > rand.nextDouble()) {
-        dropAmount *= 2;
+        baseDrops *= 2;
       }
     }
-    for (int i = 0; i < dropAmount; i++) {
-      if (chanceDoubleSmelt > rand.nextDouble()) {
-        dropAmount += 1;
-      }
+    int dropAmount = giveEXP
+        ? computeFlamePickDrops(baseDrops, chanceDoubleSmelt, rand)
+        : baseDrops;
+    PerkEffects.flamePick(block, dropAmount > baseDrops);
+    block.setType(Material.AIR);
+    ConfigLoad configLoad = new ConfigLoad();
+    damageTool(configLoad.getDurabilityModifiers().get("flamePick"));
+    Material smeltedMaterial = itemGroups.getSmeltableItemsMap().get(blockType);
+    if (giveEXP) {
+      increaseStats.changeEXP(skillName, getEXP(smeltedMaterial));
+    }
+    Double smeltingXp = itemGroups.getSmeltingXPMap().get(blockType);
+    if (giveEXP && smeltingXp != null) {
+      dropXP(smeltingXp, block.getLocation());
     }
     world.dropItemNaturally(block.getLocation(),
-        new ItemStack(itemGroups.getSmeltableItemsMap().get(blockType), dropAmount));
+        new ItemStack(smeltedMaterial, dropAmount));
     return true;
 
+  }
+
+  static int computeFlamePickDrops(int baseDrops, double chanceDoubleSmelt, Random rand) {
+    int total = baseDrops;
+    for (int i = 0; i < baseDrops; i++) {
+      if (chanceDoubleSmelt > rand.nextDouble()) {
+        total += 1;
+      }
+    }
+    return total;
   }
 
   public void dropXP(double avgEXP, Location loc) {

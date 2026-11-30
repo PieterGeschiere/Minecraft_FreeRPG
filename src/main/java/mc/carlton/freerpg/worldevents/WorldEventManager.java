@@ -144,7 +144,9 @@ public final class WorldEventManager {
       return false;
     }
     active = null;
-    lastEndBeat = beat;
+    if (!byAdmin) {
+      lastEndBeat = beat;
+    }
     try {
       REGISTRY.get(ended.type()).onEnd(ended, byAdmin);
     } finally {

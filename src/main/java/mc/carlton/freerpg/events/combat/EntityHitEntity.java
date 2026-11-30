@@ -163,7 +163,7 @@ public class EntityHitEntity implements Listener {
 
     }
     //Sharp Teeth and Keep Away
-    else if (e.getDamager() instanceof Entity) {
+    else if (e.getDamager().getType() == EntityType.WOLF) {
       ConfigLoad configLoad = new ConfigLoad();
       if (!configLoad.getAllowedSkillsMap().get("beastMastery")) {
         return;
@@ -210,8 +210,8 @@ public class EntityHitEntity implements Listener {
               }
             }.runTaskLater(plugin, 1);
           }
-          LivingEntity livingEnemy = (LivingEntity) enemy;
-          if (e.getFinalDamage() > livingEnemy.getHealth()) {
+          if (enemy instanceof LivingEntity livingEnemy
+              && e.getFinalDamage() >= livingEnemy.getHealth()) {
             double heartsHealed = (int) pStat.get("beastMastery").get(9);
             LivingEntity livingDog = (LivingEntity) dog;
             double maxHealth = ((Attributable) dog).getAttribute(Attribute.MAX_HEALTH)

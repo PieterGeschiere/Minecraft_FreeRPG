@@ -332,8 +332,9 @@ public class ExpMaps {
     farmingEXP.put(Material.CACTUS, expMap.get("breakCactus"));
     farmingEXP.put(Material.RED_MUSHROOM, expMap.get("breakRed_Mushroom"));
     farmingEXP.put(Material.BROWN_MUSHROOM, expMap.get("breakBrown_Mushroom"));
-    farmingEXP.put(Material.SWEET_BERRIES, expMap.get("breakSweetBerries"));
+    farmingEXP.put(Material.SWEET_BERRY_BUSH, expMap.get("breakSweetBerries"));
     farmingEXP.put(Material.KELP, expMap.get("breakKelp"));
+    farmingEXP.put(Material.KELP_PLANT, expMap.get("breakKelp"));
     farmingEXP.put(Material.SEA_PICKLE, expMap.get("breakSea_Pickle"));
     farmingEXP.put(Material.NETHER_WART, expMap.get("breakNether_Wart"));
     farmingEXP.put(Material.CHORUS_PLANT, expMap.get("breakChorusPlant"));

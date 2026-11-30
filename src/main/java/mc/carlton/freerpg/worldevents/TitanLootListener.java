@@ -37,7 +37,8 @@ public final class TitanLootListener implements Listener {
   void onDeath(EntityDeathEvent e) {
     LivingEntity mob = e.getEntity();
     Player killer = mob.getKiller();
-    if (!mob.hasMetadata(TitanSpawnListener.TITAN_TAG) || killer == null
+    if ((!EntityTags.has(mob, TitanSpawnListener.TITAN_TAG)
+        && !mob.hasMetadata(TitanSpawnListener.TITAN_TAG)) || killer == null
         || killer.getGameMode() == GameMode.CREATIVE || killer.getGameMode() == GameMode.SPECTATOR
         || mob.hasMetadata("frpgSpawnerMob") || new ExpFarmTracker().isExpFarm(mob)) {
       return;

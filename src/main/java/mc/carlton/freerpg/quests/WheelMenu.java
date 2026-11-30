@@ -45,6 +45,9 @@ public final class WheelMenu implements Listener {
 
   /** The same for the spin earned by finishing the quests of a period; bigger periods pay more. */
   public static void start(Player p, QuestPeriod period) {
+    if (!p.isOnline()) {
+      return;
+    }
     if (!QuestConfig.enabled()) {
       QuestMessages.send(p, "questDisabled");
       return;

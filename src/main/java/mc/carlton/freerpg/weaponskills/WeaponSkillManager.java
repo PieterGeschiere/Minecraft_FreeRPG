@@ -250,12 +250,6 @@ public final class WeaponSkillManager {
     if (exp <= 0) {
       return;
     }
-    // Party members nearby get a share of the base exp (not shared again when it is a share)
-    mc.carlton.freerpg.party.PartyXpShare.onWeaponSkillExp(p, skill, (int) Math.round(rawExp));
-    if (!mc.carlton.freerpg.party.XpShareGuard.isSharing()) {
-      mc.carlton.freerpg.quests.Quests.onSkillExp(p, skill.getConfigKey(),
-          (int) Math.round(rawExp));
-    }
     int maxLevel = WeaponSkillConfig.getInt(key + ".maxLevel", -1);
     if (maxLevel < 0) {
       maxLevel = Integer.MAX_VALUE;
@@ -264,6 +258,12 @@ public final class WeaponSkillManager {
     int oldLevel = data.getLevel();
     if (oldLevel >= maxLevel) {
       return;
+    }
+    // Party members nearby get a share of the base exp (not shared again when it is a share)
+    mc.carlton.freerpg.party.PartyXpShare.onWeaponSkillExp(p, skill, (int) Math.round(rawExp));
+    if (!mc.carlton.freerpg.party.XpShareGuard.isSharing()) {
+      mc.carlton.freerpg.quests.Quests.onSkillExp(p, skill.getConfigKey(),
+          (int) Math.round(rawExp));
     }
     long newExperience = Math.min(Integer.MAX_VALUE, data.getExperience() + exp);
     int newLevel = Math.min(maxLevel, changeStats.getLevelfromEXP((int) newExperience));
@@ -467,7 +467,8 @@ public final class WeaponSkillManager {
         1));
     double perSkill = Math.max(1, WeaponSkillConfig.getDouble("tokens.levelsPerSkillToken", 100));
     if (data.getTotalPassiveLevels() > Math.floor(data.getLevel() / perPassive)
-        || data.getTotalSkillLevels() > Math.floor(data.getLevel() / perSkill)) {
+        || data.getTotalSkillLevels()
+            > Math.floor(data.getLevel() / perSkill) + data.getBonusSkillTokens()) {
       data.resetTree();
     }
   }

@@ -23,6 +23,11 @@ public class PsuedoEnchanting {
 
   Random rand = new Random();
 
+  /** True if PsuedoEnchanting has an enchantment table definition for this material. */
+  public boolean supports(Material material) {
+    return material != null && itemEnchantTypeMap.containsKey(material);
+  }
+
   public PsuedoEnchanting() {
     //toolEnchantMao
     MinecraftVersion minecraftVersion = new MinecraftVersion();

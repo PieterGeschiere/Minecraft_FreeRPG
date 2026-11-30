@@ -31,6 +31,8 @@ public final class Quests {
   private static QuestManager partyManager;
   private static BonusSpins bonusSpins;
   private static final Map<UUID, String> partyNames = new HashMap<>();
+  private static final Map<UUID, String> partyRewardClaimedDay =
+      new java.util.concurrent.ConcurrentHashMap<>();
   private static final Map<QuestPeriod, QuestManager> managers = new EnumMap<>(QuestPeriod.class);
   private static final Map<UUID, Long> lastActionBar = new HashMap<>();
 
@@ -67,6 +69,8 @@ public final class Quests {
 
   public static void shutdown() {
     lastActionBar.clear();
+    partyNames.clear();
+    partyRewardClaimedDay.clear();
   }
 
   /** Re-reads quests.yml (admin command). Cached player quests are kept. */
@@ -167,6 +171,11 @@ public final class Quests {
         mc.carlton.freerpg.party.PartyMessages.send(p, "partyQuestDone", "quest",
             event.quest().name());
       } else {
+        String today = QuestDay.keyFor(System.currentTimeMillis(), QuestConfig.resetZone(),
+            QuestConfig.resetHour());
+        if (today.equals(partyRewardClaimedDay.put(member.uuid(), today))) {
+          continue;
+        }
         WheelPrize prize = WheelRoller.rollRing(random, PrizeGiver.enchantChoices(),
             PrizeGiver.skillNames(), QuestConfig.weightBook(), QuestConfig.weightMinecraftExp(),
             QuestConfig.weightFrpgExp(),

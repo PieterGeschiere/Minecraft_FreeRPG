@@ -387,7 +387,25 @@ public class ItemGroups {
         Material.LIGHT_GRAY_SHULKER_BOX, Material.LIME_SHULKER_BOX, Material.MAGENTA_SHULKER_BOX,
         Material.RED_SHULKER_BOX, Material.WHITE_SHULKER_BOX, Material.YELLOW_SHULKER_BOX,
         Material.ORANGE_SHULKER_BOX, Material.PURPLE_SHULKER_BOX, Material.PINK_SHULKER_BOX};
-    actionableBlocks = Arrays.asList(actionableBlocks0);
+    actionableBlocks = new ArrayList<>(Arrays.asList(actionableBlocks0));
+    actionableBlocks.addAll(materialsByName(
+        "SMITHING_TABLE", "RESPAWN_ANCHOR", "LODESTONE", "CRAFTER", "DECORATED_POT",
+        "CHISELED_BOOKSHELF", "COPPER_BULB", "EXPOSED_COPPER_BULB", "WEATHERED_COPPER_BULB",
+        "OXIDIZED_COPPER_BULB", "WAXED_COPPER_BULB", "WAXED_EXPOSED_COPPER_BULB",
+        "WAXED_WEATHERED_COPPER_BULB", "WAXED_OXIDIZED_COPPER_BULB",
+        "POLISHED_BLACKSTONE_BUTTON",
+        "CRIMSON_DOOR", "CRIMSON_TRAPDOOR", "CRIMSON_FENCE_GATE", "CRIMSON_BUTTON",
+        "WARPED_DOOR", "WARPED_TRAPDOOR", "WARPED_FENCE_GATE", "WARPED_BUTTON",
+        "MANGROVE_DOOR", "MANGROVE_TRAPDOOR", "MANGROVE_FENCE_GATE", "MANGROVE_BUTTON",
+        "CHERRY_DOOR", "CHERRY_TRAPDOOR", "CHERRY_FENCE_GATE", "CHERRY_BUTTON",
+        "BAMBOO_DOOR", "BAMBOO_TRAPDOOR", "BAMBOO_FENCE_GATE", "BAMBOO_BUTTON",
+        "PALE_OAK_DOOR", "PALE_OAK_TRAPDOOR", "PALE_OAK_FENCE_GATE", "PALE_OAK_BUTTON",
+        "COPPER_DOOR", "EXPOSED_COPPER_DOOR", "WEATHERED_COPPER_DOOR", "OXIDIZED_COPPER_DOOR",
+        "WAXED_COPPER_DOOR", "WAXED_EXPOSED_COPPER_DOOR", "WAXED_WEATHERED_COPPER_DOOR",
+        "WAXED_OXIDIZED_COPPER_DOOR", "COPPER_TRAPDOOR", "EXPOSED_COPPER_TRAPDOOR",
+        "WEATHERED_COPPER_TRAPDOOR", "OXIDIZED_COPPER_TRAPDOOR", "WAXED_COPPER_TRAPDOOR",
+        "WAXED_EXPOSED_COPPER_TRAPDOOR", "WAXED_WEATHERED_COPPER_TRAPDOOR",
+        "WAXED_OXIDIZED_COPPER_TRAPDOOR"));
   }
 
   public void initializeTools() {
@@ -439,7 +457,8 @@ public class ItemGroups {
       leftClickItems.addAll(leftClickItems_append);
     }
     leftClickItems.addAll(materialsByName("COPPER_SWORD", "COPPER_PICKAXE", "COPPER_SHOVEL",
-        "COPPER_AXE"));
+        "COPPER_AXE", "TRIDENT", "MACE", "WOODEN_SPEAR", "STONE_SPEAR", "COPPER_SPEAR",
+        "IRON_SPEAR", "GOLDEN_SPEAR", "DIAMOND_SPEAR", "NETHERITE_SPEAR"));
   }
 
   public void initializeIngredients() {
@@ -458,7 +477,8 @@ public class ItemGroups {
         Material.REDSTONE, Material.PUFFERFISH, Material.GOLDEN_CARROT, Material.TURTLE_HELMET,
         Material.PHANTOM_MEMBRANE,
         Material.FERMENTED_SPIDER_EYE};
-    oldIngredients = Arrays.asList(oldIngredients0);
+    oldIngredients = new ArrayList<>(Arrays.asList(oldIngredients0));
+    oldIngredients.addAll(materialsByName("BREEZE_ROD", "SLIME_BLOCK", "STONE", "COBWEB"));
   }
 
   public void initializeCustomPostions() {
@@ -840,7 +860,7 @@ public class ItemGroups {
     smeltableItemsMap.put(Material.BLACK_TERRACOTTA, Material.BLACK_GLAZED_TERRACOTTA);
     smeltableItemsMap.put(Material.WHITE_TERRACOTTA, Material.WHITE_GLAZED_TERRACOTTA);
     smeltableItemsMap.put(Material.LIGHT_GRAY_TERRACOTTA, Material.LIGHT_GRAY_GLAZED_TERRACOTTA);
-    smeltableItemsMap.put(Material.GRAY_TERRACOTTA, Material.LIGHT_GRAY_GLAZED_TERRACOTTA);
+    smeltableItemsMap.put(Material.GRAY_TERRACOTTA, Material.GRAY_GLAZED_TERRACOTTA);
     smeltableItemsMap.put(Material.BROWN_TERRACOTTA, Material.BROWN_GLAZED_TERRACOTTA);
     smeltableItemsMap.put(Material.RED_TERRACOTTA, Material.RED_GLAZED_TERRACOTTA);
     smeltableItemsMap.put(Material.ORANGE_TERRACOTTA, Material.ORANGE_GLAZED_TERRACOTTA);
@@ -920,7 +940,7 @@ public class ItemGroups {
     if (mcVersion >= 1.16) {
       smeltableItemsMap.put(Material.ANCIENT_DEBRIS, Material.NETHERITE_SCRAP);
       smeltableItemsMap.put(Material.NETHER_GOLD_ORE, Material.GOLD_INGOT);
-      smeltableItemsMap.put(Material.NETHER_BRICK, Material.CRACKED_NETHER_BRICKS);
+      smeltableItemsMap.put(Material.NETHER_BRICKS, Material.CRACKED_NETHER_BRICKS);
     }
     if (mcVersion >= 1.17) {
       smeltableItemsMap.put(Material.RAW_IRON, Material.IRON_INGOT);

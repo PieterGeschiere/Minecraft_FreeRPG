@@ -184,7 +184,7 @@ public class CrossbowMastery implements Listener {
   }
 
   /** A Blast Bolt that lands explodes: no block damage, only the hostile mobs around it. */
-  @EventHandler(priority = EventPriority.MONITOR)
+  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   public void onImpact(ProjectileHitEvent e) {
     if (!ArrowTags.CROSSBOW_BLAST.equals(ArrowTags.get(e.getEntity()))
         || !WeaponSkillConfig.isEnabled()) {

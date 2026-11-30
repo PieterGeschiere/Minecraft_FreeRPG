@@ -36,9 +36,7 @@ public class PeriodicSaving {
 
   public void saveAllStats(boolean thoroughSave) {
     if (thoroughSave) {
-      //A random UUID is used here for the rare occasion where we the need the full players' stats map without a player
-      PlayerStats playerStats = new PlayerStats(UUID.randomUUID());
-      Map<UUID, Map<String, ArrayList<Number>>> player_statsMap = playerStats.getData();
+      Map<UUID, Map<String, ArrayList<Number>>> player_statsMap = PlayerStats.getAllPlayerData();
       HashSet<Long> times = new HashSet<>();
       double N = 0;
       for (UUID pUUId : player_statsMap.keySet()) {
@@ -51,11 +49,11 @@ public class PeriodicSaving {
       for (long time : times) {
         sum += time;
       }
-      double avg = Math.round((sum / N) * 100) / 100.0;
+      double avg = N > 0 ? Math.round((sum / N) * 100) / 100.0 : 0.0;
       FreeRPG.log(Level.INFO, "[FreeRPG] Total time Taken: " + sum + " ms");
       FreeRPG.log(Level.INFO, "[FreeRPG] Average time Taken: " + avg + " ms");
     } else {
-      for (Player p : Bukkit.getOnlinePlayers()) {
+      for (Player p : new ArrayList<>(Bukkit.getOnlinePlayers())) {
         savePlayer(p);
       }
     }

@@ -73,12 +73,16 @@ public final class MutatorNightEvent implements WorldEvent {
       if (!event.appliesTo(player.getWorld())) {
         continue;
       }
-      WorldEventEffects.mutatorReveal(player, state.all());
-      player.sendMessage(WorldEventMessages.text(player, "worldEventMutatorList"));
-      for (Mutator mutator : state.all()) {
-        player.sendMessage(WorldEventMessages.text(player, "worldEventMutatorEntry", "name",
-            WorldEventMessages.text(player, mutator.nameKey()), "desc",
-            WorldEventMessages.text(player, mutator.descKey())));
+      if (WorldEventConfig.effect(TYPE, "sound", true)) {
+        WorldEventEffects.mutatorReveal(player, state.all());
+      }
+      if (WorldEventConfig.effect(TYPE, "chat", true)) {
+        player.sendMessage(WorldEventMessages.text(player, "worldEventMutatorList"));
+        for (Mutator mutator : state.all()) {
+          player.sendMessage(WorldEventMessages.text(player, "worldEventMutatorEntry", "name",
+              WorldEventMessages.text(player, mutator.nameKey()), "desc",
+              WorldEventMessages.text(player, mutator.descKey())));
+        }
       }
     }
   }

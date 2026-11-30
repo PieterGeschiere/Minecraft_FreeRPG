@@ -87,9 +87,25 @@ public final class MutatorCombatListener implements Listener {
     if (CombatTwistRules.shouldExplode(Mutator.EXPLODING_LOOT.number("explodeChance", 0.3),
         RANDOM)) {
       Location at = mob.getLocation().add(0, 0.5, 0);
-      // no fire and no block damage: it only hurts whoever stands too close
-      mob.getWorld().createExplosion(at, (float) Mutator.EXPLODING_LOOT.number("power", 1.5),
-          false, false);
+      double power = Math.max(0.5, Mutator.EXPLODING_LOOT.number("power", 1.5));
+      double radius = Math.max(2.0, power * 2.0);
+      double maxDamage = power * 4.0;
+      if (at.getWorld() != null) {
+        at.getWorld().spawnParticle(org.bukkit.Particle.EXPLOSION, at, 1);
+        at.getWorld().playSound(at, org.bukkit.Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 1.0f);
+        for (Player player : at.getWorld().getPlayers()) {
+          if (player.getGameMode() == org.bukkit.GameMode.CREATIVE
+              || player.getGameMode() == org.bukkit.GameMode.SPECTATOR) {
+            continue;
+          }
+          double distSq = player.getLocation().distanceSquared(at);
+          if (distSq <= radius * radius) {
+            double falloff = 1.0 - Math.sqrt(distSq) / radius;
+            double damage = Math.max(1.0, maxDamage * Math.max(0.25, falloff));
+            player.damage(damage, mob);
+          }
+        }
+      }
       WorldEventEffects.explodingLoot(mob);
     }
   }

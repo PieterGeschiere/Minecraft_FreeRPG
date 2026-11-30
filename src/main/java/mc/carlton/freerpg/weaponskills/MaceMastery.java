@@ -261,7 +261,8 @@ public class MaceMastery implements Listener {
   @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
   public void onFallDamage(EntityDamageEvent e) {
     if (e.getCause() != EntityDamageEvent.DamageCause.FALL || !(e.getEntity() instanceof Player)
-        || !WeaponSkillConfig.isEnabled()) {
+        || !WeaponSkillConfig.isEnabled()
+        || !WeaponSkillConfig.getBoolean(SKILL.getConfigKey() + ".skillAllowed", true)) {
       return;
     }
     Player p = (Player) e.getEntity();

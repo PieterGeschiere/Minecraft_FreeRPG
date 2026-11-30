@@ -89,6 +89,9 @@ public class PlayerLeaderboardStat {
   }
 
   public int getLevelfromEXP(int exp) {
+    if (exp <= 0) {
+      return 0;
+    }
     ConfigLoad loadConfig = new ConfigLoad();
     ArrayList<Double> levelingInfo = loadConfig.getLevelingInfo();
     double B = levelingInfo.get(1);

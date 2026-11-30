@@ -392,8 +392,8 @@ public final class TeleportService {
             0.5, 0.9, 0.5, 0.3);
       }
     }
-    world.playSound(at, sound(PartyConfig.effectSound()), 1.0f, arrival ? 1.2f : 0.8f);
     if (PartyConfig.effectsEnabled()) {
+      world.playSound(at, sound(PartyConfig.effectSound()), 1.0f, arrival ? 1.2f : 0.8f);
       world.playSound(at, Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 1.0f, arrival ? 1.6f : 1.0f);
       world.playSound(at, arrival ? Sound.ENTITY_FIREWORK_ROCKET_LAUNCH
           : Sound.ENTITY_ENDER_EYE_DEATH, 0.8f, arrival ? 1.3f : 0.9f);

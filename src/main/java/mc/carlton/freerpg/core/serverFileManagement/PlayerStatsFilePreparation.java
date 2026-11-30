@@ -44,13 +44,14 @@ public class PlayerStatsFilePreparation {
   }
 
   public void preparePlayerFile(String pName, UUID playerUUID, boolean isRealLogin) {
-    //When player file is created for the first time...
+    // Run synchronously on the caller's thread so the file is created/updated before
+    // LoginProcedure.addStatsToPlayerMap() reads it (OfflinePlayerStatLoadIn already runs async).
     PlayerFilesManager playerFilesManager = new PlayerFilesManager();
     File f = playerFilesManager.getPlayerFile(playerUUID);
     if (!f.exists()) {
-      asyncCreatePlayerFile(f, pName);
+      createPlayerFile(f, pName);
     } else { //If the player's file already exists
-      asyncUpdatePlayerFile(f, pName, isRealLogin);
+      updatePlayerFile(f, pName, isRealLogin);
     }
 
   }

@@ -5,6 +5,7 @@ import mc.carlton.freerpg.utils.game.TrackItem;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Allay;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -14,6 +15,7 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
@@ -76,7 +78,7 @@ public class FrpgAbilityItemMovedEventCaller implements Listener {
 
   @EventHandler
   public void itemFrameRightClickAbilityItem(PlayerInteractEntityEvent e) {
-    if (!(e.getRightClicked() instanceof ItemFrame)) {
+    if (!(e.getRightClicked() instanceof ItemFrame || e.getRightClicked() instanceof Allay)) {
       return;
     }
     ItemStack clickedItem;
@@ -87,6 +89,14 @@ public class FrpgAbilityItemMovedEventCaller implements Listener {
       clickedItem = p.getInventory().getItemInOffHand();
     }
     callEventIfItemIsTracked(clickedItem, p, e); //Calls event
+  }
+
+  @EventHandler
+  public void armorStandManipulateAbilityItem(PlayerArmorStandManipulateEvent e) {
+    ItemStack clickedItem = e.getPlayerItem();
+    if (clickedItem != null && clickedItem.getType() != Material.AIR) {
+      callEventIfItemIsTracked(clickedItem, e.getPlayer(), e);
+    }
   }
 
   private void createAndCallAbilityItemMovedEvent(ItemStack itemStack, Event event) {

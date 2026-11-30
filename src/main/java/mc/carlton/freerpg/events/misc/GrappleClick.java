@@ -21,9 +21,9 @@ import org.bukkit.inventory.EquipmentSlot;
  */
 public class GrappleClick implements Listener {
 
-  /** Logs what happens to the server log, to find out why a pull did not happen. */
+  /** No-op in production; enable fine logging when troubleshooting grapple pulls. */
   public static void debug(Player p, String message) {
-    FreeRPG.getPlugin(FreeRPG.class).getLogger().info("[Grapple] " + p.getName() + ": " + message);
+    FreeRPG.getPlugin(FreeRPG.class).getLogger().fine("[Grapple] " + p.getName() + ": " + message);
   }
 
   private static boolean canGrapple(Player p) {

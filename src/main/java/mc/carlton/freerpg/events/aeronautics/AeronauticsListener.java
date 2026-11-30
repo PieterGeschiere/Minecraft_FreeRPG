@@ -37,6 +37,9 @@ public class AeronauticsListener implements Listener {
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   public void onMove(PlayerMoveEvent e) {
+    if (e instanceof org.bukkit.event.player.PlayerTeleportEvent) {
+      return;
+    }
     Player p = e.getPlayer();
     if (!p.isGliding()) {
       return;
@@ -58,7 +61,7 @@ public class AeronauticsListener implements Listener {
     }
   }
 
-  @EventHandler
+  @EventHandler(ignoreCancelled = true)
   public void onToggleGlide(EntityToggleGlideEvent e) {
     if (!(e.getEntity() instanceof Player)) {
       return;

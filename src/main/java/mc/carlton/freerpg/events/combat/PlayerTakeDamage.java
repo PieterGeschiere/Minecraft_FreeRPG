@@ -45,7 +45,7 @@ public class PlayerTakeDamage implements Listener {
         e.setDamage(e.getDamage() * damageReduction);
       }
 
-      if (e.getFinalDamage() > p.getHealth()) {
+      if (e.getFinalDamage() >= p.getHealth()) {
         ConfigLoad configLoad = new ConfigLoad();
         if (!configLoad.getAllowedSkillsMap().get("global")) {
           return;

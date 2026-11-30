@@ -97,6 +97,13 @@ permissions:
       freeRPG.changeStats: true
       freeRPG.getEXP: true
       freeRPG.useAbilities: true
+      freeRPG.enchantItem: true
+      freeRPG.reloadWeapons: true
+      freeRPG.createFakePlayers: true
+      freerpg.party.admin: true
+      freerpg.quests.admin: true
+      freerpg.elites.admin: true
+      freerpg.events.admin: true
   freeRPG.standardPlayer:
     description: Grants the player all recommended permissions (for a common player)
     default: true
@@ -111,7 +118,12 @@ permissions:
       freeRPG.info: true
       freeRPG.help: true
       freeRPG.leaderboard: true
+      freeRPG.statLookup: true
+      freeRPG.weaponSkills: true
       freeRPG.toggles: true
+      freerpg.party.use: true
+      freerpg.party.create: true
+      freerpg.quests.use: true
   freeRPG.GUI:
     description: Gives access to all GUI commands
     default: true
@@ -135,6 +147,7 @@ permissions:
       freeRPG.toggleVeinMiner: true
       freeRPG.toggleMegaDig: true
       freeRPG.toggleLeafBlower: true
+      freeRPG.toggleHolyAxe: true
   freeRPG.changeStats:
     description: Gives access to all stat changing commands
     default: op
@@ -242,7 +255,7 @@ permissions:
     description: allows user to access the cofirmation GUI when refunding skills
     default: true
   freeRPG.info:
-    decription: Allows the user to access the link to the info google document
+    description: Allows the user to access the link to the info google document
     default: true
   freeRPG.help:
     description: Allows the user to see all FreeRPG commands
@@ -251,10 +264,10 @@ permissions:
     description: Allows the user to access the leaderboard command, showing the user the top players in each skill
     default: true
   freeRPG.enchantItem:
-    descriptin: Allows the user to access the enchant item command
+    description: Allows the user to access the enchant item command
     default: op
   freeRPG.giveEXP:
-    decription: Allows the user to give FreeRPG experience to any other player, including themselves
+    description: Allows the user to give FreeRPG experience to any other player, including themselves
     default: op
   freeRPG.setLevel:
     description: Allows the user to set the FreeRPG skill level of any skill for any player

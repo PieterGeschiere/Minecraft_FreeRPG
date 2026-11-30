@@ -21,7 +21,7 @@ public final class PartyCommands implements CommandExecutor, TabCompleter {
   private static final List<String> SUBCOMMANDS = List.of("help", "create", "invite", "accept",
       "deny", "join", "leave", "list", "kick", "promote", "demote", "transfer", "disband", "open",
       "closed", "xpshare", "friendlyfire", "setspawn", "spawn", "tpa", "tpaccept", "tpdeny",
-      "tptoggle", "receivexp");
+      "tptoggle", "receivexp", "top", "quests");
 
   @Override
   public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
