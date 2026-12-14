@@ -297,9 +297,9 @@ public final class MoonfallConfig {
     return config.getBoolean("structures.enabled", true);
   }
 
-  /** The chance that a new chunk gets a structure. */
+  /** The chance that a new chunk gets a boss arena. */
   public static double structureChance() {
-    return clamp01(config.getDouble("structures.chancePerChunk", 0.08));
+    return clamp01(config.getDouble("structures.chancePerChunk", 0.03));
   }
 
   /** Chunks around the landing island that never get a structure. */
@@ -315,19 +315,5 @@ public final class MoonfallConfig {
   /** The widest a structure file may be (it is placed inside one new chunk and its surroundings). */
   public static int structureFileMaxSize() {
     return Math.max(7, Math.min(47, config.getInt("structures.maxFileSize", 31)));
-  }
-
-  /** How many shards the Shard Lock Vault asks for. */
-  public static int vaultShards() {
-    return Math.max(0, config.getInt("structures.vault.shards", 3));
-  }
-
-  public static int vaultExp() {
-    return Math.max(0, config.getInt("structures.vault.exp", 100));
-  }
-
-  /** Minutes before an empty Chain Tower makes a new elite. */
-  public static int towerRespawnMinutes() {
-    return Math.max(1, config.getInt("structures.chainTower.respawnMinutes", 10));
   }
 }

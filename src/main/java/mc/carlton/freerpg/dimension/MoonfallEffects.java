@@ -232,9 +232,6 @@ public final class MoonfallEffects {
       Item shard = world.dropItem(at, MoonfallItems.shard(1));
       shard.setGlowing(true);
       world.playSound(at, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 2.0f, 0.6f);
-      if (MoonfallSpawnRules.roll(MoonfallConfig.modifierNumber(modifier, "craterChance", 0.25), RANDOM)) {
-        MoonfallStructures.placeCrater(world, at.getBlockX(), at.getBlockZ());
-      }
     }
   }
 

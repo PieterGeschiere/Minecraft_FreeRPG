@@ -111,8 +111,6 @@ dailyModifier:
       weight: 1
       # Shards that fall near each active player during the day
       perPlayerCap: 4
-      # Chance that a falling star also leaves a crater with a chest
-      craterChance: 0.25
 
 mobs:
   # The biomes of the datapack define their own monster spawns. Switch this on to also let the plugin
@@ -165,18 +163,12 @@ boss:
     exp: 500
 
 structures:
-  # The structures are placed by the plugin when a chunk is created (no structure files).
+  # Boss arenas (Moon Arena) are placed by the plugin in Shattered Moon Plains when a chunk is created.
   enabled: true
-  chancePerChunk: 0.08
+  chancePerChunk: 0.03
   landingExclusionChunks: 3
-  # A structure file named <id>.nbt in plugins/FreeRPG/moonfall-structures replaces the generated
-  # structure of that id. Make one with /frpg moonfall structure export <id>, edit it in creative mode
+  # A structure file named moonArena.nbt in plugins/FreeRPG/moonfall-structures replaces the generated
+  # boss arena. Make one with /frpg moonfall structure export moonArena, edit it in creative mode
   # with structure blocks, save it with the same name and drop it in the folder.
   customFiles: true
   maxFileSize: 31
-  vault:
-    # The Shard Lock Vault opens once per world for this many shards.
-    shards: 3
-    exp: 100
-  chainTower:
-    respawnMinutes: 10

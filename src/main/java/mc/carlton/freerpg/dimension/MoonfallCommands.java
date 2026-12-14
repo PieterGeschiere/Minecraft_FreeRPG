@@ -128,7 +128,7 @@ public final class MoonfallCommands {
     if (action.equals("place")) {
       StructureType type = args.length > 3 ? StructureType.parse(args[3]).orElse(null) : null;
       int[] at = spot(sender, args, 4);
-      if (type == null || type.mode() == StructureType.Mode.NONE) {
+      if (type == null) {
         say(sender, "Give a structure: " + String.join(", ", structureIds()));
       } else if (at == null) {
         say(sender, "Stand inside Moonfall, or add the coordinates: structure place <type> <x> <z>.");
@@ -143,7 +143,7 @@ public final class MoonfallCommands {
     if (action.equals("export")) {
       StructureType type = args.length > 3 ? StructureType.parse(args[3]).orElse(null) : null;
       int[] at = spot(sender, args, 4);
-      if (type == null || type.mode() == StructureType.Mode.NONE) {
+      if (type == null) {
         say(sender, "Give a structure: " + String.join(", ", structureIds()));
       } else if (at == null) {
         say(sender, "Stand inside Moonfall, or add the coordinates: structure export <type> <x> <z>.");
@@ -356,9 +356,7 @@ public final class MoonfallCommands {
   private static List<String> structureIds() {
     List<String> ids = new ArrayList<>();
     for (StructureType type : StructureType.values()) {
-      if (type.mode() != StructureType.Mode.NONE) {
-        ids.add(type.id());
-      }
+      ids.add(type.id());
     }
     return ids;
   }

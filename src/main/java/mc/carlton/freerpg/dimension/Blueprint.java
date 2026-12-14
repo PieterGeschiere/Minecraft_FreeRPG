@@ -66,16 +66,8 @@ public final class Blueprint {
 
   /** What a marker asks the placer to do at a position. */
   public enum MarkerKind {
-    /** A chest with common loot. */
-    CHEST_COMMON,
-    /** A chest with rare loot. */
-    CHEST_RARE,
-    /** An elite monster spawns here. */
-    ELITE,
     /** The block of a structure mechanic (see {@link StructureType}). */
-    MECHANIC,
-    /** A monster spawner (skeletons) on this block. The mobs from it give no rewards. */
-    SPAWNER
+    MECHANIC
   }
 
   /** A position that needs more than a block: a chest to fill, a mob to spawn, a mechanic block. */

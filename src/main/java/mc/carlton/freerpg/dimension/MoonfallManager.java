@@ -231,9 +231,6 @@ public final class MoonfallManager {
         showActionBar();
       }
       if (beat % 600 == 0) {
-        MoonfallStructures.tickTowers();
-      }
-      if (beat % 600 == 0) {
         MoonfallProgress.save();
         MoonfallStructures.save();
       }
