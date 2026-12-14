@@ -54,7 +54,10 @@ public final class MoonfallCommands {
           return say(sender, "You are not allowed to do that.");
         }
         String action = args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : "status";
-        if (action.equals("spawn") && sender instanceof Player player) {
+        if (action.equals("spawn")) {
+          if (!(sender instanceof Player player)) {
+            return say(sender, "Only players can spawn the Moonwarden at their location.");
+          }
           String problem = MoonfallBoss.spawn(player.getLocation(), true);
           say(sender, problem == null ? "The Moonwarden wakes." : problem);
         } else if (action.equals("cancel")) {
@@ -63,6 +66,12 @@ public final class MoonfallCommands {
         } else {
           say(sender, MoonfallBoss.active() ? "The Moonwarden is awake." : "The Moonwarden sleeps.");
         }
+      }
+      case "reload" -> {
+        if (!sender.hasPermission(ADMIN)) {
+          return say(sender, "You are not allowed to do that.");
+        }
+        say(sender, MoonfallManager.reload());
       }
       case "debug" -> {
         if (!sender.hasPermission(ADMIN)) {
@@ -77,7 +86,7 @@ public final class MoonfallCommands {
         structure(sender, args);
       }
       default -> say(sender, "Use: /frpg moonfall leave | status"
-          + (sender.hasPermission(ADMIN) ? " | modifier set <id> | modifier skip | boss spawn|cancel | structure" : ""));
+          + (sender.hasPermission(ADMIN) ? " | enter | modifier set <id> | modifier skip | boss spawn|cancel | structure | reload" : ""));
     }
     return true;
   }
@@ -134,7 +143,7 @@ public final class MoonfallCommands {
         say(sender, "Stand inside Moonfall, or add the coordinates: structure place <type> <x> <z>.");
       } else {
         boolean placed = MoonfallStructures.place(MoonfallManager.world(), type, at[0], at[1],
-            new java.util.Random(), true);
+            new java.util.Random());
         say(sender, placed ? type.displayName() + " placed at " + at[0] + ", " + at[1] + "."
             : "It could not be placed there (no ground).");
       }
@@ -257,7 +266,7 @@ public final class MoonfallCommands {
         solid++;
         min = Math.min(min, ground);
         max = Math.max(max, ground);
-        heights.append(Character.forDigit(Math.min(15, ground / 16), 16));
+        heights.append(Character.forDigit(Math.max(0, Math.min(15, ground / 16)), 16));
         String biome = world.getBlockAt(x, ground, z).getBiome().getKey().getKey();
         biomes.merge(biome, 1, Integer::sum);
         tops.computeIfAbsent(biome, k -> new java.util.HashMap<>())
@@ -379,23 +388,27 @@ public final class MoonfallCommands {
   /** Tab completion. */
   public static List<String> complete(CommandSender sender, String[] args) {
     List<String> options = new ArrayList<>();
+    boolean admin = sender.hasPermission(ADMIN);
     if (args.length == 2) {
       options.addAll(List.of("leave", "status"));
-      if (sender.hasPermission(ADMIN)) {
-        options.add("enter");
+      if (admin) {
+        options.addAll(List.of("enter", "modifier", "boss", "structure", "reload", "debug"));
       }
-      if (sender.hasPermission(ADMIN)) {
-        options.addAll(List.of("modifier", "boss", "structure", "debug"));
-      }
-    } else if (args.length == 3 && args[1].equalsIgnoreCase("modifier")) {
+    } else if (admin && args.length == 3 && args[1].equalsIgnoreCase("modifier")) {
       options.addAll(List.of("set", "skip", "info"));
-    } else if (args.length == 3 && args[1].equalsIgnoreCase("boss")) {
+    } else if (admin && args.length == 3 && args[1].equalsIgnoreCase("boss")) {
       options.addAll(List.of("spawn", "cancel", "status"));
-    } else if (args.length == 3 && args[1].equalsIgnoreCase("structure")) {
+    } else if (admin && args.length == 3 && (args[1].equalsIgnoreCase("structure")
+        || args[1].equalsIgnoreCase("structures"))) {
       options.addAll(List.of("list", "place", "export"));
-    } else if (args.length == 4 && args[1].equalsIgnoreCase("structure")) {
+    } else if (admin && args.length == 3 && args[1].equalsIgnoreCase("debug")) {
+      options.addAll(List.of("survey", "slice", "census", "landing"));
+    } else if (admin && args.length == 4
+        && (args[1].equalsIgnoreCase("structure") || args[1].equalsIgnoreCase("structures"))
+        && (args[2].equalsIgnoreCase("place") || args[2].equalsIgnoreCase("export"))) {
       options.addAll(structureIds());
-    } else if (args.length == 4 && args[2].equalsIgnoreCase("set")) {
+    } else if (admin && args.length == 4 && args[1].equalsIgnoreCase("modifier")
+        && args[2].equalsIgnoreCase("set")) {
       options.addAll(ids());
     }
     String last = args[args.length - 1].toLowerCase(Locale.ROOT);

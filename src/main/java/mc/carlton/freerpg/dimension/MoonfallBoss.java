@@ -2,8 +2,10 @@ package mc.carlton.freerpg.dimension;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import mc.carlton.freerpg.FreeRPG;
 import mc.carlton.freerpg.core.info.player.ChangeStats;
@@ -86,6 +88,7 @@ public final class MoonfallBoss implements Listener {
   private static long leapCooldown;
   private static long boltCooldown;
   private static final MoonfallBossRules.DamageLedger LEDGER = new MoonfallBossRules.DamageLedger();
+  private static final Set<UUID> ADDS = new HashSet<>();
 
   private static NamespacedKey bossKey() {
     return new NamespacedKey(FreeRPG.getPlugin(FreeRPG.class), "moonfall_boss");
@@ -131,13 +134,13 @@ public final class MoonfallBoss implements Listener {
     double health = MoonfallBossRules.scaledHealth(MoonfallConfig.bossHealth(), fighters,
         MoonfallConfig.bossHealthPerExtraPlayer());
     WitherSkeleton skeleton = world.spawn(where, WitherSkeleton.class,
-        CreatureSpawnEvent.SpawnReason.CUSTOM, true, null);
+        CreatureSpawnEvent.SpawnReason.CUSTOM, true,
+        spawned -> spawned.getPersistentDataContainer().set(bossKey(), PersistentDataType.BYTE, (byte) 1));
     skeleton.setPersistent(false); // never saved: a restart ends the fight
     skeleton.setRemoveWhenFarAway(false);
     skeleton.setCanPickupItems(false);
     skeleton.setCustomName("§5The Moonwarden");
     skeleton.setCustomNameVisible(true);
-    skeleton.getPersistentDataContainer().set(bossKey(), PersistentDataType.BYTE, (byte) 1);
     equipBoss(skeleton);
     AttributeInstance max = skeleton.getAttribute(Attribute.MAX_HEALTH);
     if (max != null) {
@@ -161,6 +164,7 @@ public final class MoonfallBoss implements Listener {
     leapCooldown = 80;
     boltCooldown = 90;
     LEDGER.clear();
+    ADDS.clear();
     bar = Bukkit.createBossBar("§5The Moonwarden", BarColor.PURPLE, BarStyle.SEGMENTED_6);
     spawnRing(where, Particle.SOUL_FIRE_FLAME, 3.5, 28);
     spawnRing(where.clone().add(0, 1.0, 0), Particle.END_ROD, 2.5, 20);
@@ -400,14 +404,14 @@ public final class MoonfallBoss implements Listener {
     for (int i = 0; i < MoonfallConfig.bossAddsPerPhase(); i++) {
       Location around = at.clone().add(Math.cos(i * 2.1) * 3.2, 0, Math.sin(i * 2.1) * 3.2);
       Zombie add = boss.getWorld().spawn(around, Zombie.class,
-          CreatureSpawnEvent.SpawnReason.CUSTOM, true, null);
+          CreatureSpawnEvent.SpawnReason.CUSTOM, true,
+          spawned -> spawned.getPersistentDataContainer().set(addKey(), PersistentDataType.BYTE, (byte) 1));
       add.setPersistent(false);
       add.setBaby(false);
       add.setCustomName("§8Lunar Shade");
       add.setCustomNameVisible(true);
       equipShade(add);
-      // adds pay nothing, like spawner mobs
-      add.getPersistentDataContainer().set(addKey(), PersistentDataType.BYTE, (byte) 1);
+      ADDS.add(add.getUniqueId());
     }
   }
 
@@ -444,6 +448,13 @@ public final class MoonfallBoss implements Listener {
       }
       ended.remove();
     }
+    for (UUID addId : ADDS) {
+      Entity add = Bukkit.getEntity(addId);
+      if (add != null && !add.isDead()) {
+        add.remove();
+      }
+    }
+    ADDS.clear();
     LEDGER.clear();
   }
 
@@ -506,6 +517,7 @@ public final class MoonfallBoss implements Listener {
       bar.removeAll();
       bar = null;
     }
+    ADDS.clear();
     LEDGER.clear();
   }
 
@@ -520,12 +532,20 @@ public final class MoonfallBoss implements Listener {
     List<String> extras = new ArrayList<>();
     int skillExp = MoonfallConfig.bossRewardSkillExp();
     if (skillExp > 0) {
-      int share = Math.max(1, skillExp / 3);
+      int first = skillExp / 3;
+      int second = (skillExp - first) / 2;
+      int third = skillExp - first - second;
       XpShareGuard.share(() -> {
         ChangeStats stats = new ChangeStats(player);
-        stats.changeEXP("swordsmanship", share);
-        stats.changeEXP("defense", share);
-        stats.changeEXP("agility", skillExp - share * 2);
+        if (first > 0) {
+          stats.changeEXP("swordsmanship", first);
+        }
+        if (second > 0) {
+          stats.changeEXP("defense", second);
+        }
+        if (third > 0) {
+          stats.changeEXP("agility", third);
+        }
       });
       extras.add("+" + skillExp + " combat skill XP");
     }
@@ -592,7 +612,7 @@ public final class MoonfallBoss implements Listener {
       return;
     }
     // pay only after the boss really woke up
-    if (cost > 0) {
+    if (cost > 0 && player.getGameMode() != GameMode.CREATIVE) {
       hand.setAmount(hand.getAmount() - cost);
       player.getInventory().setItemInMainHand(hand.getAmount() <= 0 ? null : hand);
     }
@@ -601,5 +621,13 @@ public final class MoonfallBoss implements Listener {
   static boolean isBossEntity(Entity entity) {
     return entity != null && entity.getType() == EntityType.WITHER_SKELETON
         && entity.getPersistentDataContainer().has(bossKey(), PersistentDataType.BYTE);
+  }
+
+  static boolean isAddEntity(Entity entity) {
+    return entity != null && entity.getPersistentDataContainer().has(addKey(), PersistentDataType.BYTE);
+  }
+
+  static boolean isBossOrAdd(Entity entity) {
+    return isBossEntity(entity) || isAddEntity(entity);
   }
 }

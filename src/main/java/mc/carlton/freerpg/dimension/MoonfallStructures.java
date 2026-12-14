@@ -89,7 +89,7 @@ public final class MoonfallStructures implements Listener {
     for (Map.Entry<Long, Spot> entry : SPOTS.entrySet()) {
       long k = entry.getKey();
       lines.add(entry.getValue().type().name() + ";" + unpackX(k) + ";" + unpackY(k) + ";"
-          + unpackZ(k) + ";0");
+          + unpackZ(k));
     }
     YamlConfiguration yaml = new YamlConfiguration();
     yaml.set("spots", lines);
@@ -139,7 +139,7 @@ public final class MoonfallStructures implements Listener {
         return;
       }
       String biome = world.getBlockAt(x, ground, z).getBiome().getKey().toString();
-      StructureType.pick(biome, random).ifPresent(type -> place(world, type, x, z, random, false));
+      StructureType.pick(biome, random).ifPresent(type -> place(world, type, x, z, random));
     });
   }
 
@@ -172,8 +172,8 @@ public final class MoonfallStructures implements Listener {
   }
 
   /** Places a structure with its centre at (x, z). Returns whether it was placed. */
-  static boolean place(World world, StructureType type, int x, int z, Random random, boolean force) {
-    return build(world, type, x, z, random, force, true) != null;
+  static boolean place(World world, StructureType type, int x, int z, Random random) {
+    return build(world, type, x, z, random, true, true) != null;
   }
 
   /** Where a structure ended up: the ground level it was built on and what was built. */
@@ -189,8 +189,8 @@ public final class MoonfallStructures implements Listener {
     return file.isFile() ? file : null;
   }
 
-  static Placed build(World world, StructureType type, int x, int z, Random random, boolean force,
-      boolean useFile) {
+  static Placed build(World world, StructureType type, int x, int z, Random random,
+      boolean useFile, boolean registerSpot) {
     int ground = findGround(world, x, z);
     if (ground == Integer.MIN_VALUE) {
       return null;
@@ -257,11 +257,13 @@ public final class MoonfallStructures implements Listener {
       }
     }
     connectBlocks(world, x, base, z, blueprint);
-    for (Blueprint.Marker marker : blueprint.markers()) {
-      if (marker.kind() == Blueprint.MarkerKind.MECHANIC) {
-        Block block = world.getBlockAt(x + marker.x(), base + 1 + marker.y(), z + marker.z());
-        SPOTS.put(key(block.getX(), block.getY(), block.getZ()), new Spot(type));
-        dirty = true;
+    if (registerSpot) {
+      for (Blueprint.Marker marker : blueprint.markers()) {
+        if (marker.kind() == Blueprint.MarkerKind.MECHANIC) {
+          Block block = world.getBlockAt(x + marker.x(), base + 1 + marker.y(), z + marker.z());
+          SPOTS.put(key(block.getX(), block.getY(), block.getZ()), new Spot(type));
+          dirty = true;
+        }
       }
     }
     return new Placed(base, blueprint);
@@ -320,7 +322,7 @@ public final class MoonfallStructures implements Listener {
    * creative mode with structure blocks. Returns the file, or null when it could not be built there.
    */
   static File export(World world, StructureType type, int x, int z) throws IOException {
-    Placed placed = build(world, type, x, z, new Random(0), true, false);
+    Placed placed = build(world, type, x, z, new Random(0), false, false);
     if (placed == null) {
       return null;
     }

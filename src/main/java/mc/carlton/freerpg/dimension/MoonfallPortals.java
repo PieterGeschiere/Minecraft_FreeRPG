@@ -204,7 +204,14 @@ public final class MoonfallPortals implements Listener {
         }
       }
       if (!frameIntact) {
-        destroy(portal);
+        if (portal.landing()) {
+          for (int[] block : portal.shape().frame()) {
+            world.getBlockAt(block[0], block[1], block[2]).setType(Material.CRYING_OBSIDIAN, false);
+          }
+          fill(world, portal.shape());
+        } else {
+          destroy(portal);
+        }
         continue;
       }
       for (int[] cell : portal.shape().interior()) {
@@ -242,18 +249,20 @@ public final class MoonfallPortals implements Listener {
     };
   }
 
-  /** Flint and steel or a fire charge on the top of a frame block lights a complete frame. */
+  /** Flint and steel or a fire charge on any inner face of a frame block lights a complete frame. */
   @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
   void onLight(PlayerInteractEvent e) {
     ItemStack item = e.getItem();
     Block clicked = e.getClickedBlock();
-    if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getHand() != EquipmentSlot.HAND
-        || item == null || clicked == null || e.getBlockFace() != BlockFace.UP
+    EquipmentSlot hand = e.getHand();
+    if (e.getAction() != Action.RIGHT_CLICK_BLOCK
+        || (hand != EquipmentSlot.HAND && hand != EquipmentSlot.OFF_HAND)
+        || item == null || clicked == null
         || (item.getType() != Material.FLINT_AND_STEEL && item.getType() != Material.FIRE_CHARGE)
         || clicked.getType() != Material.CRYING_OBSIDIAN || !allowedWorld(clicked.getWorld())) {
       return;
     }
-    Block target = clicked.getRelative(BlockFace.UP);
+    Block target = clicked.getRelative(e.getBlockFace());
     if (!target.getType().isAir()) {
       return;
     }
@@ -280,11 +289,11 @@ public final class MoonfallPortals implements Listener {
     register(world, found.get(), false);
     world.playSound(target.getLocation(), Sound.ITEM_FLINTANDSTEEL_USE, 1f, 1f);
     if (player.getGameMode() != GameMode.CREATIVE) {
-      use(player, item);
+      use(player, hand, item);
     }
   }
 
-  private static void use(Player player, ItemStack item) {
+  private static void use(Player player, EquipmentSlot hand, ItemStack item) {
     if (item.getType() == Material.FIRE_CHARGE) {
       item.setAmount(item.getAmount() - 1);
       return;
@@ -294,7 +303,11 @@ public final class MoonfallPortals implements Listener {
       damageable.setDamage(damageable.getDamage() + 1);
       item.setItemMeta(damageable);
       if (damageable.getDamage() >= item.getType().getMaxDurability()) {
-        player.getInventory().setItemInMainHand(null);
+        if (hand == EquipmentSlot.OFF_HAND) {
+          player.getInventory().setItemInOffHand(null);
+        } else {
+          player.getInventory().setItemInMainHand(null);
+        }
         player.playSound(player.getLocation(), Sound.ENTITY_ITEM_BREAK, 1f, 1f);
       }
     }
@@ -310,29 +323,40 @@ public final class MoonfallPortals implements Listener {
     }
   }
 
-  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+  @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
   void onBreak(BlockBreakEvent e) {
     Portal portal = partAt(e.getBlock());
     if (portal != null) {
+      if (portal.landing()) {
+        e.setCancelled(true);
+        return;
+      }
       Bukkit.getScheduler().runTask(plugin, () -> destroy(portal));
     }
   }
 
-  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+  @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
   void onExplode(EntityExplodeEvent e) {
-    e.blockList().forEach(MoonfallPortals::breakNow);
+    handleExplosion(e.blockList());
   }
 
-  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+  @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
   void onExplode(BlockExplodeEvent e) {
-    e.blockList().forEach(MoonfallPortals::breakNow);
+    handleExplosion(e.blockList());
   }
 
-  private static void breakNow(Block block) {
-    Portal portal = partAt(block);
-    if (portal != null) {
+  private static void handleExplosion(List<Block> blocks) {
+    blocks.removeIf(block -> {
+      Portal portal = partAt(block);
+      if (portal == null) {
+        return false;
+      }
+      if (portal.landing()) {
+        return true;
+      }
       Bukkit.getScheduler().runTask(plugin, () -> destroy(portal));
-    }
+      return false;
+    });
   }
 
   /** No piglins from the portal blocks of Moonfall portals. */

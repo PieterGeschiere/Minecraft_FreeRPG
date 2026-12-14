@@ -426,8 +426,7 @@ and the 2 player rule). The types are `blood_moon`, `bountiful_harvest`, `gold_r
 
 Moonfall is an optional night dimension of floating islands. It needs the bundled `FreeRPG-Moonfall`
 datapack, which is copied into your main world's `datapacks` folder the first time the plugin starts.
-**Restart the server once afterwards** so the dimension is loaded. It has been loaded and tested on a Paper
-26.3 server, but the sky and moon have not been looked at in a client yet. If the dimension does not load,
+**Restart the server once afterwards** so the dimension is loaded. If the dimension does not load,
 Moonfall stays off and admins are told why.
 
 - **Getting in:** build a frame of crying obsidian like a Nether portal (opening 2 to 21 wide and 3 to 21
@@ -442,8 +441,8 @@ Moonfall stays off and admins are told why.
 - **Hand-built boss arena:** `/frpg moonfall structure export moonArena` saves the boss arena as a structure
   file in `plugins/FreeRPG/moonfall-structures/`. Edit it in creative mode with structure blocks, save it under
   the same name, and the plugin uses your file instead of the generated arena.
-- **Admins:** `/frpg moonfall modifier set|skip`, `boss spawn|cancel`, `structure place <type>`,
-  and the `freerpg.moonfall.admin` permission. Everything is set in `moonfall.yml`.
+- **Admins:** `/frpg moonfall modifier set|skip`, `boss spawn|cancel`, `structure place|export <type>`,
+  `reload`, and the `freerpg.moonfall.admin` permission. Everything is set in `moonfall.yml`.
 
 ## Configuration files
 
@@ -452,17 +451,16 @@ Everything lives in `plugins/FreeRPG/`:
 | File | What it holds |
 |------|---------------|
 | `config.yml` | Small, simple settings: default language, which skills are on, maximum levels, exp multipliers. |
-| `advancedConfig.yml` | The detailed settings: ability durations and cooldowns, exp values for placing, gliding and so on. |
-| `experienceConfig.yml` | The experience curve and per-skill exp settings. |
+| `advancedConfig.yml` | The detailed settings: experience curve, ability durations and cooldowns, exp values for placing, gliding and so on. |
 | `perkConfig.yml` | Skill tree and passive numbers (for example the Building and Aeronautics perks). Created on first start, never overwritten. |
 | `languages.yml` | All texts, one block per language. |
 | `weaponSkills.yml`, `party.yml`, `quests.yml` | Settings of the weapon skills, parties and daily quests. |
 | `elites.yml` | Elite chance and strength, the affix numbers, rewards and the Blood Moon. |
 | `worldevents.yml` | The other world events and the gap between events. |
+| `moonfall.yml` | Settings for the Moonfall dimension, daily modifiers, boss arenas and the Moonwarden. |
 
-`config.yml` and `advancedConfig.yml` repair themselves when a setting is missing (this removes their comments);
-`general.autoUpdateConfig: false` in `config.yml` turns that off. The bundled `config2.yml` is an unused draft of a
-planned split of the config files and is not read by the plugin.
+`config.yml`, `advancedConfig.yml` and `languages.yml` repair themselves when a setting is missing while
+preserving comments; `general.autoUpdateConfig: false` in `advancedConfig.yml` turns that off.
 
 ## Getting Started
 

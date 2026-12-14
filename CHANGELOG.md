@@ -6,9 +6,8 @@
 - **Moonfall**: a night dimension of floating islands, entered only through a portal: a frame of crying
   obsidian (same size rules as a Nether portal) lit with flint and steel or a fire charge. Settings are in
   the new `moonfall.yml`. Needs the bundled `FreeRPG-Moonfall` datapack, which the plugin copies to the main
-  world's `datapacks` folder on first start (restart once after that). The datapack has been
-  loaded and tested on a Paper 26.3 server (terrain, biomes, portal and structures); the sky and moon
-  have not been looked at in a client yet. If the dimension is missing, Moonfall stays off and says why.
+  world's `datapacks` folder on first start (restart once after that). If the dimension is missing, Moonfall
+  stays off and says why.
 - Moonfall's 15 biomes each have their own terrain shape, rock layers, surface, custom trees (crystal trees,
   amber resin trees, red nether-wart trees, silver trees with glowing fruit, bone totems), plants, ores,
   lakes, hanging chains and landmarks such as spikes and floating boulders.
@@ -17,17 +16,24 @@
   Forge Fever, Scholar's Moon, Moonquake or Starfall), never the same twice in a row. It runs next to the
   Overworld world events, not in their slot.
 - **Slowfall Drift** biome gives low gravity inside it. It never stacks with the Low Gravity modifier.
-- **Structures**: 13 structures are placed when chunks are created (broken arch, obelisk,
-  moon arena, chain tower, moon forge, floating ring gate, skyship wreck, fallen moon fragment,
-  starfall crater, sunken vault, shard lock vault, ribcage colossus, moon observatory), plus the landing
-  island with a return portal. They are built from code, not structure files.
-- Structure files: any Moonfall structure can be replaced by a hand-built file (see the README).
-- **The Moonwarden**: a boss called at the altar with shards, with phases, a boss bar and rewards that have
-  a cooldown.
-- Reduced healing, no beds, monsters spawned around active players, extra elites and
-  `/frpg moonfall` commands. Moonfall adds no quests of its own: kills there count for the normal quests.
-- No custom items are added: rewards use vanilla items (an Echo Shard and a Resin Clump by default) and
-  experience. Moonfall does not add inputs to the Repair and Salvage Stations.
+- **Moon Arenas & Landing Shrine**: Moon Arenas generate across open Moonfall biomes (Shattered Moon Plains,
+  Ashen Shelf, Starshard Fields, Bonewash Dunes and Frostveil Heights) with a built-in altar and compass
+  discovery (right-click a shard in the air inside Moonfall to sense the nearest arena), alongside the landing
+  shrine with a protected return portal. Any arena can be replaced by a hand-built structure file via
+  `/frpg moonfall structure export moonArena`.
+- **The Moonwarden**: a multi-phase boss called at a Moon Arena altar with shards, featuring Lunar Shockwave,
+  Shadow Leap, arena-safe Lunar Wither Bolts, Lunar Shade adds, a boss bar, and configurable vanilla + FreeRPG
+  rewards (combat skill XP, Global Tokens, rare Enchanted Books) with a per-player cooldown.
+- Reduced healing, no beds, optional monster spawning around active players, extra elites and
+  `/frpg moonfall` commands (including `/frpg moonfall reload`). Moonfall adds no quests of its own: kills
+  there count for the normal quests.
+
+### Other improvements & fixes
+- **EasyME integration**: shows an optional wireless auto-restock status badge in the Building skill tree
+  when EasyME is installed.
+- **Gameplay hardening & polish**: comment-preserving config auto-updates, `perkConfig.yml` `enabled` flags
+  respected for Building and Aeronautics, updated `/frpg help` and `/frpg info`, PlaceholderAPI empty
+  leaderboard null-safety, and synced `custom` locale template in `languages.yml`.
 
 ## 2.0.0
 

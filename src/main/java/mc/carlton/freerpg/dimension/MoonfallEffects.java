@@ -116,7 +116,7 @@ public final class MoonfallEffects {
   /** A monster spawned in Moonfall: Swift Mobs, Titan Night and Double Trouble. */
   static void onSpawn(LivingEntity mob, CreatureSpawnEvent.SpawnReason reason) {
     MoonfallModifier modifier = current();
-    if (modifier == null || !(mob instanceof Monster)) {
+    if (modifier == null || !(mob instanceof Monster) || MoonfallBoss.isBossOrAdd(mob)) {
       return;
     }
     switch (modifier) {
@@ -226,13 +226,30 @@ public final class MoonfallEffects {
       if (fallen >= cap) {
         continue;
       }
+      Location at = findStarfallSpot(world, player.getLocation());
+      if (at == null) {
+        continue;
+      }
       STARFALL_COUNT.put(player.getUniqueId(), fallen + 1);
-      Location at = player.getLocation().add((RANDOM.nextDouble() - 0.5) * 16, 30,
-          (RANDOM.nextDouble() - 0.5) * 16);
       Item shard = world.dropItem(at, MoonfallItems.shard(1));
       shard.setGlowing(true);
       world.playSound(at, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 2.0f, 0.6f);
     }
+  }
+
+  private static Location findStarfallSpot(World world, Location center) {
+    for (int attempt = 0; attempt < 8; attempt++) {
+      double ox = (RANDOM.nextDouble() - 0.5) * 16;
+      double oz = (RANDOM.nextDouble() - 0.5) * 16;
+      int tx = (int) Math.floor(center.getX() + ox);
+      int tz = (int) Math.floor(center.getZ() + oz);
+      int ground = MoonfallStructures.findGround(world, tx, tz);
+      if (ground != Integer.MIN_VALUE) {
+        double dropY = Math.min(world.getMaxHeight() - 2, Math.max(center.getY(), ground) + 30);
+        return new Location(world, tx + 0.5, dropY, tz + 0.5);
+      }
+    }
+    return null;
   }
 
   // ------------------------------------------------------------------ changes

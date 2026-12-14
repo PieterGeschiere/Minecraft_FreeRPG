@@ -38,21 +38,36 @@ public final class BuildingConfig {
   }
 
   public static double demolitionSpeedBonus(FileConfiguration perkConfig) {
-    return perkConfig == null ? DEFAULT_DEMOLITION_SPEED_BONUS
-        : perkConfig.getDouble("building.skill-3.level-1.breakSpeedBonus",
-            DEFAULT_DEMOLITION_SPEED_BONUS);
+    if (perkConfig == null) {
+      return DEFAULT_DEMOLITION_SPEED_BONUS;
+    }
+    if (!perkConfig.getBoolean("building.skill-3.enabled", true)) {
+      return 0.0;
+    }
+    return perkConfig.getDouble("building.skill-3.level-1.breakSpeedBonus",
+        DEFAULT_DEMOLITION_SPEED_BONUS);
   }
 
   public static double demolitionDurabilityMultiplier(FileConfiguration perkConfig) {
-    return perkConfig == null ? DEFAULT_DEMOLITION_DURABILITY_MULTIPLIER
-        : perkConfig.getDouble("building.skill-3.level-1.durabilityMultiplier",
-            DEFAULT_DEMOLITION_DURABILITY_MULTIPLIER);
+    if (perkConfig == null) {
+      return DEFAULT_DEMOLITION_DURABILITY_MULTIPLIER;
+    }
+    if (!perkConfig.getBoolean("building.skill-3.enabled", true)) {
+      return 1.0;
+    }
+    return perkConfig.getDouble("building.skill-3.level-1.durabilityMultiplier",
+        DEFAULT_DEMOLITION_DURABILITY_MULTIPLIER);
   }
 
   /** Blocks of extra reach per point of Builder's Reach. */
   public static double reachPerPoint(FileConfiguration perkConfig) {
-    return perkConfig == null ? DEFAULT_REACH_PER_POINT
-        : perkConfig.getDouble("building.passive-1.changePerLevel", DEFAULT_REACH_PER_POINT);
+    if (perkConfig == null) {
+      return DEFAULT_REACH_PER_POINT;
+    }
+    if (!perkConfig.getBoolean("building.passive-1.enabled", true)) {
+      return 0.0;
+    }
+    return perkConfig.getDouble("building.passive-1.changePerLevel", DEFAULT_REACH_PER_POINT);
   }
 
   public static double reachCap(FileConfiguration advancedConfig) {
@@ -85,6 +100,9 @@ public final class BuildingConfig {
     ConfigurationSection section = perkConfig.getConfigurationSection("building." + skill);
     if (section == null) {
       return result;
+    }
+    if (!section.getBoolean("enabled", true)) {
+      return new double[PERK_LEVELS];
     }
     for (int level = 1; level <= PERK_LEVELS; level++) {
       result[level - 1] = section.getDouble("level-" + level + ".surviveChance",

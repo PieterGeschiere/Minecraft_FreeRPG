@@ -83,10 +83,17 @@ public final class MoonfallGameplay implements Listener {
   @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
   void onKill(EntityDeathEvent e) {
     LivingEntity mob = e.getEntity();
+    if (!(mob instanceof Monster) || !MoonfallManager.isMoonfall(mob.getWorld())) {
+      return;
+    }
+    if (mob.getPersistentDataContainer().has(spawnerKey(), PersistentDataType.BYTE)
+        || WorldEvents.isTwin(mob) || EliteData.isMinion(mob) || MoonfallBoss.isAddEntity(mob)) {
+      e.getDrops().clear();
+      e.setDroppedExp(0);
+      return;
+    }
     Player killer = mob.getKiller();
-    if (killer == null || !(mob instanceof Monster) || !MoonfallManager.isMoonfall(mob.getWorld())
-        || mob.getPersistentDataContainer().has(spawnerKey(), PersistentDataType.BYTE)
-        || WorldEvents.isTwin(mob) || EliteData.isMinion(mob)) {
+    if (killer == null) {
       return;
     }
     boolean elite = EliteData.isElite(mob);
@@ -163,5 +170,13 @@ public final class MoonfallGameplay implements Listener {
     int approx = Math.max(10, ((int) Math.round(dist / 10.0)) * 10);
     String dir = MoonfallStructures.compassDirection(dx, dz);
     player.sendMessage("§9[Moonfall] §dYour shard hums toward the " + dir + " (~" + approx + " blocks away).");
+  }
+
+  static void forget(Player player) {
+    SENSE_COOLDOWN.remove(player.getUniqueId());
+  }
+
+  static void clear() {
+    SENSE_COOLDOWN.clear();
   }
 }

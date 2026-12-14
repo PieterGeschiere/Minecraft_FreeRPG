@@ -12,30 +12,22 @@ import java.util.function.Function;
  * file format of a Minecraft version.
  */
 public enum StructureType {
-  MOON_ARENA("moonArena", "Moon Arena", Mode.GROUND, 1,
+  MOON_ARENA("moonArena", "Moon Arena", 1,
       List.of("moonfall:shattered_moon_plains", "moonfall:ashen_shelf",
           "moonfall:starshard_fields", "moonfall:bonewash_dunes",
           "moonfall:frostveil_heights"),
       StructureBlueprints::moonArena);
 
-  /** Where a structure stands. */
-  public enum Mode {
-    /** On the ground. */
-    GROUND
-  }
-
   private final String id;
   private final String displayName;
-  private final Mode mode;
   private final int weight;
   private final List<String> biomes;
   private final Function<Random, Blueprint> generator;
 
-  StructureType(String id, String displayName, Mode mode, int weight,
+  StructureType(String id, String displayName, int weight,
       List<String> biomes, Function<Random, Blueprint> generator) {
     this.id = id;
     this.displayName = displayName;
-    this.mode = mode;
     this.weight = weight;
     this.biomes = biomes;
     this.generator = generator;
@@ -47,10 +39,6 @@ public enum StructureType {
 
   public String displayName() {
     return displayName;
-  }
-
-  public Mode mode() {
-    return mode;
   }
 
   /** Base weight when a structure is picked; 0 means never by chunk generation. */

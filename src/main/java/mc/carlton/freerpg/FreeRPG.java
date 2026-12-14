@@ -83,13 +83,10 @@ import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.bukkit.Bukkit;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
-import org.bukkit.event.Listener;
-import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
-public final class FreeRPG extends JavaPlugin implements Listener {
+public final class FreeRPG extends JavaPlugin {
 
   private static Logger LOGGER = LogManager.getLogger(FreeRPG.class.getSimpleName());
 
@@ -182,7 +179,6 @@ public final class FreeRPG extends JavaPlugin implements Listener {
       getServer().getPluginManager().registerEvents(new PlayerLeftClickDeveloper(), this);
       getServer().getPluginManager().registerEvents(new PlayerBlockBreakDeveloper(), this);
     }
-    getServer().getPluginManager().registerEvents(this, this);
     getServer().getPluginManager().registerEvents(new PlayerJoin(), this);
     getServer().getPluginManager().registerEvents(new mc.carlton.freerpg.utils.game.RepairStations(), this);
     getServer().getPluginManager().registerEvents(new PlayerLeave(), this);
@@ -243,11 +239,11 @@ public final class FreeRPG extends JavaPlugin implements Listener {
     getServer().getPluginManager().registerEvents(new FrpgPlayerRightClickEventCaller(), this);
 
     //Register commands
-    getCommand("frpg").setExecutor(new FrpgCommands());
+    FrpgCommands frpgCommands = new FrpgCommands();
+    getCommand("frpg").setExecutor(frpgCommands);
     getCommand("frpg").setTabCompleter(new mc.carlton.freerpg.commands.FrpgTabCompleter());
     getCommand("spite").setExecutor(new SpiteQuote());
     // One command per skill (/mining, /maceMastery, ...) that opens its skill tree
-    mc.carlton.freerpg.commands.FrpgCommands frpgCommands = new mc.carlton.freerpg.commands.FrpgCommands();
     mc.carlton.freerpg.commands.SkillShortcutCommands shortcuts =
         new mc.carlton.freerpg.commands.SkillShortcutCommands(frpgCommands);
     java.util.List<String> shortcutNames = new java.util.ArrayList<>(
@@ -272,30 +268,6 @@ public final class FreeRPG extends JavaPlugin implements Listener {
     //Begin Asynchronous loading of offline player stats
     OfflinePlayerStatLoadIn offlinePlayerStatLoadIn = new OfflinePlayerStatLoadIn();
     offlinePlayerStatLoadIn.loadInOfflinePlayers();
-
-    //Check extra stuff on load-up
-    //saveResource("perkConfig.yml",false);
-    //ymlManager.updateCheckYML("perkConfig.yml");
-    //test();
-  }
-
-  public void test() { //The purpose of this is to just place test code to run when the plugin is enabled or disabled
-
-    Plugin plugin = FreeRPG.getPlugin(FreeRPG.class);
-
-    File f = new File(plugin.getDataFolder(), "perkConfig.yml");
-    f.setReadable(true, false);
-    f.setWritable(true, false);
-    YamlConfiguration config = YamlConfiguration.loadConfiguration(f);
-
-    final String testConfigPath = "global.skill-1.level-1.test";
-    Object test = config.get(testConfigPath);
-    System.out.println(test);
-    System.out.println(test.getClass());
-    //CustomRecipe customRecipe = new CustomContainerImporter(testConfigPath).getCustomRecipe(test,"TEST");
-    //customRecipe.addTranslatedVariants();
-    //System.out.println(customRecipe);
-    //System.out.println(CustomContainerImporter.convertListedTableRowToMap(test,testConfigPath));
   }
 
   /**

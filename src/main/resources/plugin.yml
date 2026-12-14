@@ -125,6 +125,7 @@ permissions:
       freerpg.party.use: true
       freerpg.party.create: true
       freerpg.quests.use: true
+      freerpg.moonfall.portal.create: true
   freeRPG.GUI:
     description: Gives access to all GUI commands
     default: true

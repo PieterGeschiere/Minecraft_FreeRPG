@@ -54,7 +54,12 @@ public class HelpCommand implements SubCommand {
     sender.sendMessage("  /frpg statLeaders [skill] [page]");
     sender.sendMessage("  /frpg resetCooldown <player> <skill>");
     sender.sendMessage("  /frpg saveStats [player]");
-    sender.sendMessage("  /frpg reloadWeapons, /frpg info");
+    sender.sendMessage("  /frpg reloadWeapons");
+    sender.sendMessage("  /frpg party <disband|kick|reload|info>");
+    sender.sendMessage("  /frpg quests <reset|reload>");
+    sender.sendMessage("  /frpg elites <reload|spawn>, /frpg bloodmoon <start|stop|status>");
+    sender.sendMessage("  /frpg event <start|stop|status|list>");
+    sender.sendMessage("  /frpg moonfall <status|modifier|boss|structure|reload>");
   }
 
   private void messagePlayerHelpScreen(CommandSender sender, int page) {
@@ -188,6 +193,14 @@ public class HelpCommand implements SubCommand {
                   + "[" + lang.getString("expIncrease") + "]" + ChatColor.RESET
                   + ChatColor.GRAY.toString() + " - " +
                   ChatColor.RESET + ChatColor.WHITE + lang.getString("commandDesc16"));
+          p.sendMessage(ChatColor.GOLD + "/party" + ChatColor.RESET + ChatColor.GRAY + " - "
+              + ChatColor.WHITE + "Parties menu, XP sharing, party quests & teleporting");
+          p.sendMessage(ChatColor.GOLD + "/quests" + ChatColor.RESET + ChatColor.GRAY + " - "
+              + ChatColor.WHITE + "Daily, weekly and seasonal quests & reward wheel");
+          p.sendMessage(ChatColor.GOLD + "/frpg moonfall [status|leave]" + ChatColor.RESET
+              + ChatColor.GRAY + " - " + ChatColor.WHITE + "Moonfall dimension status & exit");
+          p.sendMessage(ChatColor.GOLD + "/frpg event | elites | bloodmoon" + ChatColor.RESET
+              + ChatColor.GRAY + " - " + ChatColor.WHITE + "Admin controls for world events & elites");
         default:
           break;
       }

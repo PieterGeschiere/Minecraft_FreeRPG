@@ -75,39 +75,50 @@ dailyModifier:
       damage: 8.0
       rescueYBonus: 30
     explodingLoot:
+      enabled: true
       weight: 1
       chance: 0.25
       power: 1.5
     swiftMobs:
+      enabled: true
       weight: 1
       speedBonus: 0.3
     doubleTrouble:
+      enabled: true
       weight: 1
       chance: 0.5
     soulStorm:
+      enabled: true
       weight: 1
       multiplier: 2.0
     titanNight:
+      enabled: true
       weight: 1
       scaleBonus: 0.5
       healthBonus: 1.0
     eclipse:
+      enabled: true
       weight: 1
       spawnMultiplier: 0.3
     goldRush:
+      enabled: true
       weight: 1
       xpMultiplier: 1.5
     forgeFever:
+      enabled: true
       weight: 1
       xpMultiplier: 1.5
       flamePickBonus: 0.25
     scholarsMoon:
+      enabled: true
       weight: 1
       xpMultiplier: 1.5
     moonquake:
+      enabled: true
       weight: 1
       strength: 0.25
     starfall:
+      enabled: true
       weight: 1
       # Shards that fall near each active player during the day
       perPlayerCap: 4

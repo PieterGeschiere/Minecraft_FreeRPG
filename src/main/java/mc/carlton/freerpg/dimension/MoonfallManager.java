@@ -69,6 +69,7 @@ public final class MoonfallManager {
   private static MoonfallActivity activity = new MoonfallActivity(1200L, 6.0);
   private static final Map<UUID, Long> ENTERED = new HashMap<>();
   private static final Map<UUID, Long> LAST_HURT = new HashMap<>();
+  private static final Map<UUID, BukkitTask> PENDING_LEAVE = new HashMap<>();
   private static final Set<UUID> ENTRY_ALLOWED = new HashSet<>();
   private static final Set<UUID> ACTIVE = new HashSet<>();
 
@@ -112,6 +113,7 @@ public final class MoonfallManager {
     MoonfallProgress.save();
     MoonfallStructures.shutdown();
     MoonfallEffects.clear();
+    MoonfallGameplay.clear();
     ACTIVE.clear();
     activity.clear();
     if (world != null) {
@@ -120,6 +122,25 @@ public final class MoonfallManager {
     world = null;
     ENTERED.clear();
     LAST_HURT.clear();
+    for (BukkitTask pending : PENDING_LEAVE.values()) {
+      pending.cancel();
+    }
+    PENDING_LEAVE.clear();
+  }
+
+  /** Reloads moonfall.yml without re-registering listeners. */
+  public static String reload() {
+    if (plugin == null) {
+      return "Moonfall is not initialized.";
+    }
+    MoonfallConfig.load(plugin);
+    activity = new MoonfallActivity(1200L, MoonfallConfig.activeMinMove());
+    if (!MoonfallConfig.enabled()) {
+      problem = "disabled in moonfall.yml";
+      return "Reloaded moonfall.yml (Moonfall is disabled in config).";
+    }
+    resolveWorld();
+    return world != null ? "Reloaded moonfall.yml." : "Reloaded moonfall.yml (" + problem + ").";
   }
 
   // ------------------------------------------------------------------ world and datapack
@@ -252,7 +273,7 @@ public final class MoonfallManager {
         continue;
       }
       ACTIVE.add(player.getUniqueId());
-      if (beat % 4 == 0 && MoonfallConfig.mobsEnabled()) {
+      if (MoonfallConfig.mobsEnabled()) {
         MoonfallSpawner.spawnNear(player);
       }
     }
@@ -411,7 +432,7 @@ public final class MoonfallManager {
       return;
     }
     player.setFallDistance(0f);
-    player.teleport(world.getSpawnLocation());
+    player.teleport(MoonfallLanding.arrival(world));
     // damage last, and never lethal: the rescue must not kill
     player.setHealth(Math.max(1.0, player.getHealth() - damage));
     player.sendMessage("§9[Moonfall] §fThe fog spat you back out.");
@@ -428,7 +449,13 @@ public final class MoonfallManager {
   }
 
   static void forget(Player player) {
-    LAST_HURT.remove(player.getUniqueId());
+    UUID id = player.getUniqueId();
+    LAST_HURT.remove(id);
+    BukkitTask pending = PENDING_LEAVE.remove(id);
+    if (pending != null) {
+      pending.cancel();
+    }
+    MoonfallGameplay.forget(player);
   }
 
   // ------------------------------------------------------------------ enter and leave
@@ -486,20 +513,45 @@ public final class MoonfallManager {
     if (!isMoonfall(player.getWorld())) {
       return "You are not in Moonfall.";
     }
+    UUID id = player.getUniqueId();
     long delay = MoonfallConfig.leaveDelaySeconds() * 1000L;
-    Long hurt = LAST_HURT.get(player.getUniqueId());
-    long wait = hurt == null ? 0 : Math.max(0, delay - (System.currentTimeMillis() - hurt));
+    long wait = remainingCombatWait(id, delay);
     if (wait <= 0) {
+      BukkitTask existing = PENDING_LEAVE.remove(id);
+      if (existing != null) {
+        existing.cancel();
+      }
       teleportOut(player);
       return null;
     }
-    long ticks = wait / 50 + 1;
-    Bukkit.getScheduler().runTaskLater(plugin, () -> {
-      if (player.isOnline() && isMoonfall(player.getWorld())) {
-        teleportOut(player);
-      }
-    }, ticks);
+    if (PENDING_LEAVE.containsKey(id)) {
+      return "You are already leaving in " + (wait / 1000 + 1) + "s.";
+    }
+    scheduleLeave(player, wait, delay);
     return "You were in combat. Leaving in " + (wait / 1000 + 1) + "s.";
+  }
+
+  private static long remainingCombatWait(UUID id, long delayMs) {
+    Long hurt = LAST_HURT.get(id);
+    return hurt == null ? 0 : Math.max(0, delayMs - (System.currentTimeMillis() - hurt));
+  }
+
+  private static void scheduleLeave(Player player, long waitMs, long delayMs) {
+    UUID id = player.getUniqueId();
+    long ticks = waitMs / 50 + 1;
+    BukkitTask scheduled = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+      PENDING_LEAVE.remove(id);
+      if (!player.isOnline() || !isMoonfall(player.getWorld())) {
+        return;
+      }
+      long remaining = remainingCombatWait(id, delayMs);
+      if (remaining > 0) {
+        scheduleLeave(player, remaining, delayMs);
+        return;
+      }
+      teleportOut(player);
+    }, ticks);
+    PENDING_LEAVE.put(id, scheduled);
   }
 
   private static void teleportOut(Player player) {

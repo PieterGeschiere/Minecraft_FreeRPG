@@ -29,6 +29,9 @@ public final class AeronauticsConfig {
     double[] result = DEFAULT_SOFT_LANDING.clone();
     ConfigurationSection section = section(perkConfig, "skill-1");
     if (section != null) {
+      if (!section.getBoolean("enabled", true)) {
+        return new double[PERK_LEVELS];
+      }
       for (int level = 1; level <= PERK_LEVELS; level++) {
         result[level - 1] = section.getDouble("level-" + level + ".damageReduction",
             DEFAULT_SOFT_LANDING[level - 1]);
@@ -42,6 +45,9 @@ public final class AeronauticsConfig {
     int[] result = DEFAULT_LONG_BURN.clone();
     ConfigurationSection section = section(perkConfig, "skill-2");
     if (section != null) {
+      if (!section.getBoolean("enabled", true)) {
+        return new int[PERK_LEVELS];
+      }
       for (int level = 1; level <= PERK_LEVELS; level++) {
         result[level - 1] = section.getInt("level-" + level + ".extraPower",
             DEFAULT_LONG_BURN[level - 1]);
@@ -52,15 +58,21 @@ public final class AeronauticsConfig {
 
   public static int tailwindPower(FileConfiguration perkConfig) {
     ConfigurationSection section = section(perkConfig, "skill-3");
-    return section == null ? DEFAULT_TAILWIND_POWER
-        : section.getInt("level-1.extraPower", DEFAULT_TAILWIND_POWER);
+    if (section == null) {
+      return DEFAULT_TAILWIND_POWER;
+    }
+    return section.getBoolean("enabled", true)
+        ? section.getInt("level-1.extraPower", DEFAULT_TAILWIND_POWER) : 0;
   }
 
   /** Proportion of elytra durability loss removed per point of Glide Efficiency. */
   public static double efficiencyPerPoint(FileConfiguration perkConfig) {
     ConfigurationSection section = section(perkConfig, "passive-1");
-    return section == null ? DEFAULT_EFFICIENCY_PER_POINT
-        : section.getDouble("changePerLevel", DEFAULT_EFFICIENCY_PER_POINT);
+    if (section == null) {
+      return DEFAULT_EFFICIENCY_PER_POINT;
+    }
+    return section.getBoolean("enabled", true)
+        ? section.getDouble("changePerLevel", DEFAULT_EFFICIENCY_PER_POINT) : 0.0;
   }
 
   public static double efficiencyCap(FileConfiguration advancedConfig) {

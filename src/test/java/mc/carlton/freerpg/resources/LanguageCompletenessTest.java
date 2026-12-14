@@ -47,6 +47,12 @@ class LanguageCompletenessTest {
       assertTrue(missing.isEmpty(), code + " lacks " + missing.size() + " texts, for example "
           + missing.stream().limit(10).toList());
     }
+    ConfigurationSection custom = lang.getConfigurationSection("custom");
+    assertNotNull(custom, "languages.yml has no block for custom");
+    Set<String> customMissing = new TreeSet<>(english);
+    customMissing.removeAll(custom.getKeys(false));
+    assertTrue(customMissing.isEmpty(), "custom lacks " + customMissing.size()
+        + " texts, for example " + customMissing.stream().limit(10).toList());
   }
 
   @Test

@@ -111,6 +111,9 @@ public class FreeRPGPlaceHolders extends PlaceholderExpansion {
         }
         PlayerLeaderboardStat playerStatFromLeaderboard = leaderboards.getPlayerStatAtLeaderBoardPosition(
             leaderboardName, position);
+        if (playerStatFromLeaderboard == null) {
+          return "";
+        }
         String stat = identifierParts[3];
         ArrayList<String> leaderboardIdentifiers = getLeaderboardIdentifiers(leaderboardName);
         if (stat.equalsIgnoreCase(leaderboardIdentifiers.get(0))) {

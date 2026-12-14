@@ -130,4 +130,23 @@ class BuildingConfigTest {
     assertEquals(50, ConfigLoad.maxLevel(config, "building"));
     assertEquals(2.5, ConfigLoad.expMultiplier(config, "building"), 1e-9);
   }
+
+  @Test
+  void disabledPerksInPerkConfigReturnZeroOrNeutralValues() throws Exception {
+    YamlConfiguration perks = load("perkConfig.yml");
+    for (String key : new String[]{"passive-1", "skill-1", "skill-2", "skill-3"}) {
+      perks.set("building." + key + ".enabled", false);
+      perks.set("aeronautics." + key + ".enabled", false);
+    }
+    assertEquals(0.0, BuildingConfig.reachPerPoint(perks), 1e-9);
+    assertArrayEquals(new double[5], BuildingConfig.weatherproofChances(perks), 1e-9);
+    assertArrayEquals(new double[5], BuildingConfig.fortifiedChances(perks), 1e-9);
+    assertEquals(0.0, BuildingConfig.demolitionSpeedBonus(perks), 1e-9);
+    assertEquals(1.0, BuildingConfig.demolitionDurabilityMultiplier(perks), 1e-9);
+
+    assertEquals(0.0, mc.carlton.freerpg.skills.aeronautics.AeronauticsConfig.efficiencyPerPoint(perks), 1e-9);
+    assertArrayEquals(new double[5], mc.carlton.freerpg.skills.aeronautics.AeronauticsConfig.softLandingReductions(perks), 1e-9);
+    assertArrayEquals(new int[5], mc.carlton.freerpg.skills.aeronautics.AeronauticsConfig.longBurnPower(perks));
+    assertEquals(0, mc.carlton.freerpg.skills.aeronautics.AeronauticsConfig.tailwindPower(perks));
+  }
 }

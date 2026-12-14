@@ -29,8 +29,8 @@ public class InfoCommand implements SubCommand {
     LanguageSelector lang = new LanguageSelector(p);
     p.sendMessage(
         lang.getString("informationURL") + ": " + ChatColor.AQUA + ChatColor.UNDERLINE.toString()
-            + "shorturl.at/ptCDX" +
-            ChatColor.RESET + ChatColor.GOLD.toString() + ChatColor.BOLD.toString() + "<-- "
+            + "https://github.com/PieterGeschiere/Minecraft_FreeRPG/wiki" +
+            ChatColor.RESET + ChatColor.GOLD.toString() + ChatColor.BOLD.toString() + " <-- "
             + lang.getString("click"));
     return true;
   }

@@ -399,20 +399,25 @@ public class PassiveSkillTreeMenu implements SkillTreeMenu {
             if (badgeMeta != null) {
               badgeMeta.setDisplayName(
                   (unlocked ? ChatColor.AQUA : ChatColor.GRAY) + "" + ChatColor.BOLD
-                      + "EasyME: Wireless Auto-Restock");
+                      + lang.getString("easyMeTitle"));
               List<String> badgeLore = new ArrayList<>();
               if (unlocked) {
+                String progress = lang.getString("easyMeProgress")
+                    .replace("{level}", String.valueOf(buildingLevel))
+                    .replace("{required}", String.valueOf(requiredLevel));
                 badgeLore.add(ChatColor.GREEN + "" + ChatColor.ITALIC + lang.getString("unlocked")
-                    + ChatColor.GRAY + " (Building Lv. " + buildingLevel + "/" + requiredLevel + ")");
+                    + ChatColor.GRAY + " " + progress);
               } else {
+                String req = lang.getString("easyMeRequires")
+                    .replace("{level}", String.valueOf(buildingLevel))
+                    .replace("{required}", String.valueOf(requiredLevel));
                 badgeLore.add(ChatColor.RED + "" + ChatColor.ITALIC + lang.getString("locked")
-                    + ChatColor.GRAY + " (Requires Building Lv. " + requiredLevel
-                    + " — current: " + buildingLevel + ")");
+                    + ChatColor.GRAY + " " + req);
               }
-              badgeLore.add(ChatColor.GRAY + "Placing your last block automatically pulls");
-              badgeLore.add(ChatColor.GRAY + "a fresh stack from your linked ME Network.");
+              badgeLore.add(ChatColor.GRAY + lang.getString("easyMeDesc1"));
+              badgeLore.add(ChatColor.GRAY + lang.getString("easyMeDesc2"));
               badgeLore.add("");
-              badgeLore.add(ChatColor.YELLOW + "Shift-left-click your Wireless ME Terminal to toggle.");
+              badgeLore.add(ChatColor.YELLOW + lang.getString("easyMeToggle"));
               badgeMeta.setLore(badgeLore);
               easyMeBadge.setItemMeta(badgeMeta);
             }
