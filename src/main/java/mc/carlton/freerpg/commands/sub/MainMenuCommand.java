@@ -97,7 +97,7 @@ public class MainMenuCommand implements SubCommand {
     PlayerStats timeStats = new PlayerStats(p);
 
     //Gui Set-up
-    GuiWrapper gui = new GuiWrapper(p, Bukkit.createInventory(p, 45, "Skills"));
+    GuiWrapper gui = new GuiWrapper(p, mc.carlton.freerpg.utils.gui.FrpgMenuHolder.create(p, 45, "Skills"));
     String nameColor = ChatColor.AQUA.toString() + ChatColor.BOLD.toString();
     String descriptionColor = ChatColor.GRAY.toString() + ChatColor.ITALIC.toString();
     String statisticNameColor = ChatColor.GRAY.toString();

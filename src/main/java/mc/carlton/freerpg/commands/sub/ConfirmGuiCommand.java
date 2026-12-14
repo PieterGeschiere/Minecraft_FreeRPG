@@ -51,7 +51,7 @@ public class ConfirmGuiCommand implements SubCommand {
       return true;
     }
     String skillTitle = titles_0[labels.indexOf(skillName)];
-    GuiWrapper gui = new GuiWrapper(p, Bukkit.createInventory(p, 54, "Confirmation Window"));
+    GuiWrapper gui = new GuiWrapper(p, mc.carlton.freerpg.utils.gui.FrpgMenuHolder.create(p, 54, "Confirmation Window"));
 
     //Load souls data
     ConfigLoad loadConfig = new ConfigLoad();

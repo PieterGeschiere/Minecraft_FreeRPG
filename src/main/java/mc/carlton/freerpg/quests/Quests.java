@@ -211,7 +211,7 @@ public final class Quests {
     return true;
   }
 
-  private static boolean counts(Player p) {
+  static boolean counts(Player p) {
     return manager != null && QuestConfig.enabled() && p.hasPermission("freerpg.quests.use")
         && countsFor(p.getGameMode(), p.getWorld().getName(), QuestConfig.disabledWorlds());
   }

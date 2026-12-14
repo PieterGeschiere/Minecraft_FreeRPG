@@ -87,18 +87,55 @@ public final class MoonfallManager {
     MoonfallPortals.load(owner);
     MoonfallStructures.load(owner);
     activity = new MoonfallActivity(1200L, MoonfallConfig.activeMinMove());
-    if (!MoonfallConfig.enabled()) {
-      problem = "disabled in moonfall.yml";
-      return;
-    }
-    installDatapack();
-    resolveWorld();
+    // The listeners are always registered: every one of them does nothing while the Moonfall
+    // world is not set, so a reload can switch Moonfall on and off without a restart.
     Bukkit.getPluginManager().registerEvents(new MoonfallListener(), owner);
     Bukkit.getPluginManager().registerEvents(new MoonfallGameplay(), owner);
     Bukkit.getPluginManager().registerEvents(new MoonfallBoss(), owner);
     Bukkit.getPluginManager().registerEvents(new MoonfallPortals(), owner);
     Bukkit.getPluginManager().registerEvents(new MoonfallStructures(), owner);
-    task = Bukkit.getScheduler().runTaskTimer(owner, MoonfallManager::onBeat, 20L, 10L);
+    if (!MoonfallConfig.enabled()) {
+      problem = "disabled in moonfall.yml";
+      return;
+    }
+    start();
+  }
+
+  /** Installs the datapack, finds the world and starts the beat (Moonfall switched on). */
+  private static void start() {
+    installDatapack();
+    resolveWorld();
+    if (task == null) {
+      task = Bukkit.getScheduler().runTaskTimer(plugin, MoonfallManager::onBeat, 20L, 10L);
+    }
+  }
+
+  /**
+   * Switches Moonfall off while the server runs: the fight ends, everybody inside is sent back
+   * and the beat stops. The listeners stay registered but do nothing without a world.
+   */
+  private static void stop() {
+    if (task != null) {
+      task.cancel();
+      task = null;
+    }
+    MoonfallBoss.cancel("Moonfall closed.");
+    if (world != null) {
+      for (Player player : world.getPlayers()) {
+        forget(player);
+        teleportOut(player);
+        player.sendMessage("§9[Moonfall] §fMoonfall closed. You were sent back.");
+      }
+      clearGlow(world);
+    }
+    for (Player player : Bukkit.getOnlinePlayers()) {
+      MoonfallGravity.remove(player);
+    }
+    MoonfallEffects.clear();
+    ACTIVE.clear();
+    activity.clear();
+    world = null;
+    problem = "disabled in moonfall.yml";
   }
 
   public static void shutdown() {
@@ -134,18 +171,34 @@ public final class MoonfallManager {
       return "Moonfall is not initialized.";
     }
     MoonfallConfig.load(plugin);
-    activity = new MoonfallActivity(1200L, MoonfallConfig.activeMinMove());
     if (!MoonfallConfig.enabled()) {
-      problem = "disabled in moonfall.yml";
-      return "Reloaded moonfall.yml (Moonfall is disabled in config).";
+      boolean wasRunning = task != null;
+      stop();
+      activity = new MoonfallActivity(1200L, MoonfallConfig.activeMinMove());
+      return wasRunning ? "Reloaded moonfall.yml: Moonfall is now switched off."
+          : "Reloaded moonfall.yml (Moonfall is disabled in config).";
     }
-    resolveWorld();
-    return world != null ? "Reloaded moonfall.yml." : "Reloaded moonfall.yml (" + problem + ").";
+    activity = new MoonfallActivity(1200L, MoonfallConfig.activeMinMove());
+    boolean wasRunning = task != null;
+    if (wasRunning) {
+      resolveWorld();
+    } else {
+      start();
+    }
+    String what = wasRunning ? "Reloaded moonfall.yml." : "Reloaded moonfall.yml: Moonfall is now switched on.";
+    return world != null ? what : what + " (" + problem + ")";
   }
 
   // ------------------------------------------------------------------ world and datapack
 
-  /** Copies the datapack next to the main world, unless it is already there (never overwrites). */
+  /** The file inside the installed datapack that says which bundled version it is. */
+  private static final String VERSION_MARKER = ".freerpg-version";
+
+  /**
+   * Copies the datapack next to the main world. An installed copy is replaced when the bundled
+   * datapack changed (a new plugin version) and {@code datapackAutoUpdate} is on; the old copy is
+   * kept in {@code plugins/FreeRPG/moonfall-datapack-backup}.
+   */
   private static void installDatapack() {
     try {
       World main = Bukkit.getWorlds().get(0);
@@ -153,30 +206,85 @@ public final class MoonfallManager {
       // inside "dimensions" on a current Paper server)
       Path target = new java.io.File(Bukkit.getWorldContainer(), main.getName()).toPath()
           .resolve("datapacks").resolve(DATAPACK_NAME);
-      if (Files.exists(target)) {
-        return;
-      }
       List<String> files = datapackFiles();
       if (files.isEmpty()) {
         plugin.getLogger().warning("Moonfall: the datapack list is missing in the jar");
         return;
       }
+      Map<String, byte[]> contents = new java.util.LinkedHashMap<>();
       for (String file : files) {
         try (InputStream in = plugin.getResource("moonfall-datapack/" + file)) {
           if (in == null) {
             plugin.getLogger().warning("Moonfall: datapack file missing in the jar: " + file);
-            deleteTree(target);
-            return;
+            return; // never replace a working copy with a broken one
           }
-          Path out = target.resolve(file);
-          Files.createDirectories(out.getParent());
-          Files.copy(in, out, StandardCopyOption.REPLACE_EXISTING);
+          contents.put(file, in.readAllBytes());
         }
       }
-      plugin.getLogger().info("Moonfall: datapack installed in " + target
-          + ". Restart the server once so the dimension is loaded.");
+      String version = datapackVersion(contents);
+      boolean updating = Files.exists(target);
+      if (updating) {
+        Path marker = target.resolve(VERSION_MARKER);
+        String installed = Files.exists(marker)
+            ? Files.readString(marker, java.nio.charset.StandardCharsets.UTF_8).trim() : "";
+        if (installed.equals(version)) {
+          return;
+        }
+        if (!MoonfallConfig.datapackAutoUpdate()) {
+          plugin.getLogger().info("Moonfall: this FreeRPG version bundles a changed datapack, but "
+              + "datapackAutoUpdate is off in moonfall.yml, so " + target + " is kept as it is.");
+          return;
+        }
+        Path backup = plugin.getDataFolder().toPath().resolve("moonfall-datapack-backup");
+        deleteTree(backup);
+        copyTree(target, backup);
+        deleteTree(target);
+      }
+      for (Map.Entry<String, byte[]> entry : contents.entrySet()) {
+        Path out = target.resolve(entry.getKey());
+        Files.createDirectories(out.getParent());
+        Files.write(out, entry.getValue());
+      }
+      Files.writeString(target.resolve(VERSION_MARKER), version,
+          java.nio.charset.StandardCharsets.UTF_8);
+      plugin.getLogger().warning("Moonfall: datapack " + (updating ? "updated" : "installed")
+          + " in " + target + ". Restart the server once so the "
+          + (updating ? "changes are" : "dimension is") + " loaded.");
     } catch (IOException | RuntimeException e) {
       plugin.getLogger().log(Level.WARNING, "Moonfall: could not install the datapack", e);
+    }
+  }
+
+  /** A fingerprint of the bundled datapack: changes whenever any file or file name changes. */
+  static String datapackVersion(Map<String, byte[]> contents) {
+    try {
+      java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+      for (Map.Entry<String, byte[]> entry : contents.entrySet()) {
+        digest.update(entry.getKey().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        digest.update((byte) 0);
+        // line endings depend on how the jar was built; they must not count as a change
+        String text = new String(entry.getValue(), java.nio.charset.StandardCharsets.UTF_8)
+            .replace("\r\n", "\n");
+        digest.update(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        digest.update((byte) 0);
+      }
+      return java.util.HexFormat.of().formatHex(digest.digest());
+    } catch (java.security.NoSuchAlgorithmException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  private static void copyTree(Path from, Path to) throws IOException {
+    try (Stream<Path> walk = Files.walk(from)) {
+      for (Path entry : walk.toList()) {
+        Path out = to.resolve(from.relativize(entry).toString());
+        if (Files.isDirectory(entry)) {
+          Files.createDirectories(out);
+        } else {
+          Files.createDirectories(out.getParent());
+          Files.copy(entry, out, StandardCopyOption.REPLACE_EXISTING);
+        }
+      }
     }
   }
 
@@ -552,6 +660,23 @@ public final class MoonfallManager {
       teleportOut(player);
     }, ticks);
     PENDING_LEAVE.put(id, scheduled);
+  }
+
+  /**
+   * A player who logs in inside the Moonfall dimension while Moonfall is switched off would be
+   * stuck there (no rules, no way out): they are sent back like on leaving.
+   */
+  static void rescueIfClosed(Player player) {
+    if (world != null || MoonfallConfig.enabled()) {
+      return;
+    }
+    NamespacedKey wanted = NamespacedKey.fromString(MoonfallConfig.dimensionKey());
+    World at = player.getWorld();
+    if ((wanted != null && wanted.equals(at.getKey()))
+        || at.getName().equalsIgnoreCase(MoonfallConfig.worldName())) {
+      teleportOut(player);
+      player.sendMessage("§9[Moonfall] §fMoonfall is closed. You were sent back.");
+    }
   }
 
   private static void teleportOut(Player player) {

@@ -26,7 +26,8 @@ public class SkillsConfigGUIClick implements Listener {
     List<String> skillTitles = Arrays.asList(titles_0);
     List<String> passiveLabels = Arrays.asList(passiveLabels_0);
     for (String skillTitle : skillTitles) {
-      if (e.getView().getTitle().equalsIgnoreCase(skillTitle + " Configuration")) {
+      if (e.getView().getTitle().equalsIgnoreCase(skillTitle + " Configuration")
+          && mc.carlton.freerpg.utils.gui.FrpgMenuHolder.isMenu(e.getView())) {
         String skillName = labels.get(skillTitles.indexOf(skillTitle));
         if (e.getClickedInventory().getType() == InventoryType.PLAYER) {
           e.setCancelled(true);

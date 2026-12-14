@@ -117,7 +117,7 @@ public class SkillTreeCommand implements SubCommand {
 
     //Create Gui
     //GuiWrapper gui = new GuiWrapper(p,Bukkit.createInventory(p, 54,skillTitle));
-    Inventory gui = Bukkit.createInventory(p, 54, skillTitle);
+    Inventory gui = mc.carlton.freerpg.utils.gui.FrpgMenuHolder.create(p, 54, skillTitle);
 
     // The menu is chosen from the case-corrected skill name, so "Smelting" or "Global" work too.
     if (menuKindFor(skillName) == MenuKind.MAIN) { //One of the 10 "main" skills

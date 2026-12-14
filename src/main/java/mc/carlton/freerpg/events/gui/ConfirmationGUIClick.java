@@ -25,7 +25,8 @@ public class ConfirmationGUIClick implements Listener {
     if (e.getClickedInventory() == null) { //Clicked outside the inventory
       return;
     }
-    if (e.getView().getTitle().equalsIgnoreCase("Confirmation Window")) {
+    if (e.getView().getTitle().equalsIgnoreCase("Confirmation Window")
+        && mc.carlton.freerpg.utils.gui.FrpgMenuHolder.isMenu(e.getView())) {
       if (e.getClickedInventory().getType() == InventoryType.PLAYER) {
         e.setCancelled(true);
         return;

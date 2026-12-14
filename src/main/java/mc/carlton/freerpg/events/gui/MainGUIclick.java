@@ -16,7 +16,8 @@ public class MainGUIclick implements Listener {
       return;
     }
     //Check to see if its the GUI menu
-    if (e.getView().getTitle().equalsIgnoreCase("Skills")) {
+    if (e.getView().getTitle().equalsIgnoreCase("Skills")
+        && mc.carlton.freerpg.utils.gui.FrpgMenuHolder.isMenu(e.getView())) {
       if (e.getClickedInventory().getType() == InventoryType.PLAYER) {
         e.setCancelled(true);
         return;

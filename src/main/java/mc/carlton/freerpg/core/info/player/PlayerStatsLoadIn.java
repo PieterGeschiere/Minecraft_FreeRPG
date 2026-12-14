@@ -32,7 +32,7 @@ public class PlayerStatsLoadIn {
     this.p = player;
     this.pUUID = p.getUniqueId();
     this.f = playerFilesManager.getPlayerFile(p);
-    this.playerData = YamlConfiguration.loadConfiguration(f);
+    this.playerData = readFile(f);
   }
 
   public PlayerStatsLoadIn(UUID pUUID) {
@@ -42,7 +42,14 @@ public class PlayerStatsLoadIn {
     }
     this.pUUID = pUUID;
     this.f = playerFilesManager.getPlayerFile(pUUID);
-    this.playerData = YamlConfiguration.loadConfiguration(f);
+    this.playerData = readFile(f);
+  }
+
+  /** Reads a player file; never while another thread writes one (see SaveLock). */
+  private static FileConfiguration readFile(File file) {
+    synchronized (mc.carlton.freerpg.core.serverFileManagement.SaveLock.LOCK) {
+      return YamlConfiguration.loadConfiguration(file);
+    }
   }
 
   PlayerStatsLoadIn(FileConfiguration playerData) {
@@ -114,7 +121,7 @@ public class PlayerStatsLoadIn {
             if (p != null) {
                 PlayerFilesManager playerFilesManager = new PlayerFilesManager();
                 this.f = playerFilesManager.getPlayerFile(pUUID);
-                this.playerData = YamlConfiguration.loadConfiguration(f);
+                this.playerData = readFile(f);
                 PlayerStatsFilePreparation playerStatsFilePreparation = new PlayerStatsFilePreparation();
                 playerStatsFilePreparation.preparePlayerFile(p.getName(),pUUID,true);
                 return getPlayerStatsMapFromFile();
@@ -210,6 +217,17 @@ public class PlayerStatsLoadIn {
   }
 
   public void setPlayerStatsMap(boolean savePlayTime) throws IOException {
+    synchronized (mc.carlton.freerpg.core.serverFileManagement.SaveLock.LOCK) {
+      if (f != null && f.exists()) {
+        // read again under the lock: the copy read when this object was made may be older than
+        // a save that finished since then
+        playerData = readFile(f);
+      }
+      setPlayerStatsMapUnlocked(savePlayTime);
+    }
+  }
+
+  private void setPlayerStatsMapUnlocked(boolean savePlayTime) throws IOException {
     PlayerStats pStatClass = new PlayerStats(pUUID);
     Map<String, ArrayList<Number>> pStatAll = pStatClass.getPlayerData();
     Map<String, Integer> expBarToggles = pStatClass.getSkillToggleExpBar();

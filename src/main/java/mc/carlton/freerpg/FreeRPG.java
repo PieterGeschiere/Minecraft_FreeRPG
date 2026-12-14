@@ -100,7 +100,6 @@ public final class FreeRPG extends JavaPlugin {
     //Plugin startup logic
 
     //Saves Resources if they aren't there
-    getConfig().options().copyDefaults();
     saveDefaultConfig();
     saveResource("languages.yml", false);
     saveResource("advancedConfig.yml", false);
@@ -184,6 +183,7 @@ public final class FreeRPG extends JavaPlugin {
     getServer().getPluginManager().registerEvents(new PlayerLeave(), this);
     getServer().getPluginManager().registerEvents(new MainGUIclick(), this);
     getServer().getPluginManager().registerEvents(new mc.carlton.freerpg.events.gui.MenuSounds(), this);
+    getServer().getPluginManager().registerEvents(new mc.carlton.freerpg.utils.gui.FrpgMenuHolder(), this);
     getServer().getPluginManager().registerEvents(new SkillsGUIclick(), this);
     getServer().getPluginManager().registerEvents(new CraftingGUIclick(), this);
     getServer().getPluginManager().registerEvents(new ConfirmationGUIClick(), this);

@@ -58,7 +58,7 @@ public class SkillConfigGuiCommand implements SubCommand {
 
     String skillTitle = titles_0[labels.indexOf(skillName)];
     GuiWrapper gui = new GuiWrapper(p,
-        Bukkit.createInventory(p, 54, skillTitle + " Configuration"));
+        mc.carlton.freerpg.utils.gui.FrpgMenuHolder.create(p, 54, skillTitle + " Configuration"));
 
     CommandSupport.addToggleButton(p, gui, "::showEXPBar::", Material.EXPERIENCE_BOTTLE, 10,
         pStatClass.isPlayerSkillExpBarOn(skillName)); //EXP bar show

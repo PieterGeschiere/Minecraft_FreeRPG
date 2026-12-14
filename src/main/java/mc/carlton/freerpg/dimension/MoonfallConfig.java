@@ -34,6 +34,11 @@ public final class MoonfallConfig {
     return config.getBoolean("enabled", true);
   }
 
+  /** Whether a changed bundled datapack replaces the installed copy. */
+  public static boolean datapackAutoUpdate() {
+    return config.getBoolean("datapackAutoUpdate", true);
+  }
+
   /** The namespaced key of the dimension the datapack defines. */
   public static String dimensionKey() {
     return config.getString("dimensionKey", "moonfall:moonfall");

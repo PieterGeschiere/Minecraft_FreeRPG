@@ -28,6 +28,12 @@ public final class MoonfallListener implements Listener {
   void onJoin(PlayerJoinEvent e) {
     Player player = e.getPlayer();
     MoonfallGravity.remove(player);
+    org.bukkit.Bukkit.getScheduler().runTask(
+        mc.carlton.freerpg.FreeRPG.getPlugin(mc.carlton.freerpg.FreeRPG.class), () -> {
+          if (player.isOnline()) {
+            MoonfallManager.rescueIfClosed(player);
+          }
+        });
     if (MoonfallManager.world() == null && MoonfallConfig.enabled()
         && player.hasPermission("freerpg.moonfall.admin")) {
       player.sendMessage("§9[Moonfall] §cMoonfall is off: " + MoonfallManager.status());

@@ -80,7 +80,9 @@ final class MoonfallSpawner {
       if (ground.getType().isSolid() && !ground.isLiquid()
           && world.getBlockAt(x, y + 1, z).isPassable()
           && world.getBlockAt(x, y + 2, z).isPassable()
-          && !world.getBlockAt(x, y + 1, z).isLiquid()) {
+          && !world.getBlockAt(x, y + 1, z).isLiquid()
+          // like vanilla monsters: never where a torch or lamp lights the spot, so lit bases stay safe
+          && world.getBlockAt(x, y + 1, z).getLightFromBlocks() == 0) {
         return new Location(world, x + 0.5, y + 1, z + 0.5);
       }
     }

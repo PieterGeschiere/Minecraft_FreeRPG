@@ -28,6 +28,12 @@ public class LeaderBoardFilesManager {
   }
 
   public void writeOutPlayerLeaderBoardFile() {
+    synchronized (mc.carlton.freerpg.core.serverFileManagement.SaveLock.LOCK) {
+      writeOutPlayerLeaderBoardFileUnlocked();
+    }
+  }
+
+  private void writeOutPlayerLeaderBoardFileUnlocked() {
     //Each time we write the leaderboard file, we want to make the yaml config from scratch so we don't include
     //Player's whose files have been deleted. They could linger and mess up rankings order (probably not, but let's be safe,
     // as it costs no extra computation)
@@ -186,6 +192,12 @@ public class LeaderBoardFilesManager {
   }
 
   public void addDataToFile(File f, YamlConfiguration leaderboardsConfig) {
+    synchronized (SaveLock.LOCK) {
+      addDataToFileUnlocked(f, leaderboardsConfig);
+    }
+  }
+
+  private void addDataToFileUnlocked(File f, YamlConfiguration leaderboardsConfig) {
     Leaderboards leaderboards = new Leaderboards();
     List<String> leaderboardNames = leaderboards.getLeaderboardNames();
     leaderboards.sortAllLeaderBoards(true);

@@ -58,7 +58,7 @@ public class CraftingGuiCommand implements SubCommand {
     recipe = craftingRecipes.get(identifier).getRecipe();
     output = craftingRecipes.get(identifier).getItemStack();
 
-    GuiWrapper gui = new GuiWrapper(p, Bukkit.createInventory(p, 54, "Crafting Recipe"));
+    GuiWrapper gui = new GuiWrapper(p, mc.carlton.freerpg.utils.gui.FrpgMenuHolder.create(p, 54, "Crafting Recipe"));
 
     //Back button
     GuiItem backButton = new GuiItem(Material.ARROW, 45, gui);

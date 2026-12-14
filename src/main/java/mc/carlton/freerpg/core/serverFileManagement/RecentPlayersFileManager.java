@@ -38,6 +38,12 @@ public class RecentPlayersFileManager {
   }
 
   public void writeRecentPlayers() {
+    synchronized (mc.carlton.freerpg.core.serverFileManagement.SaveLock.LOCK) {
+      writeRecentPlayersUnlocked();
+    }
+  }
+
+  private void writeRecentPlayersUnlocked() {
     File f = recentPlayersDat;
     RecentLogouts recentLogouts = new RecentLogouts();
     ArrayList<UUID> lastLogouts = new ArrayList<>(recentLogouts.getLastLogouts()); //We copy here to avoid concurrent modification exception

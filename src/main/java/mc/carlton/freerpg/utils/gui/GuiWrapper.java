@@ -36,7 +36,7 @@ public class GuiWrapper {
    * @param guiSize number of item slots in GUI
    */
   public GuiWrapper(Player p, String guiName, int guiSize) {
-    this(p, Bukkit.createInventory(p, guiSize, guiName));
+    this(p, FrpgMenuHolder.create(p, guiSize, guiName));
   }
 
   /**

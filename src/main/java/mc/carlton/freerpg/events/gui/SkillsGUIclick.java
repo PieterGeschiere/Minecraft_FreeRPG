@@ -37,7 +37,7 @@ public class SkillsGUIclick implements Listener {
     String title = e.getView().getTitle();
     int titleIndex = titles.indexOf(title);
     //Check to see if its the GUI menu
-    if (titleIndex != -1) {
+    if (titleIndex != -1 && mc.carlton.freerpg.utils.gui.FrpgMenuHolder.isMenu(e.getView())) {
       if (e.getClickedInventory().getType() == InventoryType.PLAYER) {
         e.setCancelled(true);
         return;
@@ -313,7 +313,8 @@ public class SkillsGUIclick implements Listener {
         }
         e.setCancelled(true); //So they cant take the items
       }
-    } else if (title.equalsIgnoreCase("Global")) {
+    } else if (title.equalsIgnoreCase("Global")
+        && mc.carlton.freerpg.utils.gui.FrpgMenuHolder.isMenu(e.getView())) {
       if (e.getClickedInventory().getType() == InventoryType.PLAYER) {
         e.setCancelled(true);
         return;

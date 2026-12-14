@@ -1,7 +1,12 @@
 # Moonfall: the custom night dimension. Needs the FreeRPG-Moonfall datapack (see README in the datapack).
-# The plugin copies the datapack into <main world>/datapacks on first start and never overwrites it.
+# The plugin copies the datapack into <main world>/datapacks on first start.
 # After the first start, restart the server once so the dimension is loaded.
 enabled: true
+
+# When a new FreeRPG version brings a changed datapack, the installed copy is replaced (the old one is
+# kept in plugins/FreeRPG/moonfall-datapack-backup) and the console asks for one restart.
+# Set this to false if you edited the datapack yourself and want to keep your copy as it is.
+datapackAutoUpdate: true
 
 # The dimension key defined by the datapack, and a world name to try if the key is not found.
 dimensionKey: "moonfall:moonfall"

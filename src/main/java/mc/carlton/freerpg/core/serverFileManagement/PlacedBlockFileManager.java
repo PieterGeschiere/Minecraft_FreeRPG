@@ -44,6 +44,12 @@ public class PlacedBlockFileManager {
   }
 
   public void writePlacedBlocks() {
+    synchronized (mc.carlton.freerpg.core.serverFileManagement.SaveLock.LOCK) {
+      writePlacedBlocksUnlocked();
+    }
+  }
+
+  private void writePlacedBlocksUnlocked() {
     File f = placedBlocksDat;
     PlacedBlocksManager placedBlocksManager = new PlacedBlocksManager();
     HashSet<Location> blocks = placedBlocksManager.getBlocks();

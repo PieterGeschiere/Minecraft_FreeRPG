@@ -62,6 +62,7 @@ public final class MoonfallStructures implements Listener {
   static void load(Plugin owner) {
     plugin = owner;
     SPOTS.clear();
+    PENDING.clear();
     File file = new File(owner.getDataFolder(), "moonfall-structures.yml");
     if (!file.exists()) {
       return;
@@ -103,6 +104,8 @@ public final class MoonfallStructures implements Listener {
 
   static void shutdown() {
     save();
+    PENDING.clear();
+    pendingScheduled = false;
   }
 
   // ------------------------------------------------------------------ placing
@@ -125,22 +128,131 @@ public final class MoonfallStructures implements Listener {
     if (random.nextDouble() >= MoonfallConfig.structureChance()) {
       return;
     }
-    Bukkit.getScheduler().runTask(plugin, () -> {
-      if (!world.isChunkLoaded(cx, cz)) {
-        return;
+    // An arena is wider than one chunk. It waits until every chunk it covers is loaded, so placing
+    // it never generates chunks on the main thread (see onAnyChunk and processPending).
+    if (PENDING.size() >= MAX_PENDING) {
+      Long oldest = PENDING.keySet().iterator().next();
+      PENDING.remove(oldest);
+    }
+    PENDING.put(chunkKey(cx, cz), new Candidate(world.getUID(), cx, cz, random));
+    schedulePending();
+  }
+
+  /** A chunk that rolled an arena, waiting until the area around it is loaded. */
+  private record Candidate(java.util.UUID world, int cx, int cz, Random random) {
+  }
+
+  /** At most this many arenas wait at once (the oldest is forgotten first). */
+  private static final int MAX_PENDING = 256;
+
+  /**
+   * A chunk where players spent more than this many ticks (two minutes) is never built over: an
+   * arena only goes into land that is new to everybody.
+   */
+  static final long MAX_INHABITED_TICKS = 2400L;
+
+  private static final Map<Long, Candidate> PENDING = new java.util.LinkedHashMap<>();
+  private static boolean pendingScheduled;
+
+  private static long chunkKey(int cx, int cz) {
+    return ((long) cx << 32) | (cz & 0xFFFFFFFFL);
+  }
+
+  /** How far (in blocks) an arena can reach from its centre, generated or from a file. */
+  static int footprintHalf() {
+    return Math.max(StructureBlueprints.MAX_RADIUS, MoonfallConfig.structureFileMaxSize() / 2 + 1);
+  }
+
+  /** Any chunk that loads in Moonfall may complete the area of a waiting arena. */
+  @EventHandler
+  void onAnyChunk(ChunkLoadEvent e) {
+    if (!PENDING.isEmpty() && MoonfallManager.isMoonfall(e.getWorld())) {
+      schedulePending();
+    }
+  }
+
+  private static void schedulePending() {
+    if (pendingScheduled || plugin == null) {
+      return;
+    }
+    pendingScheduled = true;
+    Bukkit.getScheduler().runTask(plugin, MoonfallStructures::processPending);
+  }
+
+  private static void processPending() {
+    pendingScheduled = false;
+    World world = MoonfallManager.world();
+    if (world == null || !MoonfallConfig.structuresEnabled()) {
+      PENDING.clear();
+      return;
+    }
+    int half = footprintHalf();
+    for (Candidate candidate : new ArrayList<>(PENDING.values())) {
+      if (!candidate.world().equals(world.getUID())) {
+        PENDING.remove(chunkKey(candidate.cx(), candidate.cz()));
+        continue;
       }
-      int x = cx * 16 + 8;
-      int z = cz * 16 + 8;
-      if (isNearExistingSpot(x, z, MIN_ARENA_SPACING)) {
-        return;
+      int x = candidate.cx() * 16 + 8;
+      int z = candidate.cz() * 16 + 8;
+      if (!areaLoaded(world, x, z, half)) {
+        continue; // keeps waiting
+      }
+      PENDING.remove(chunkKey(candidate.cx(), candidate.cz()));
+      if (isNearExistingSpot(x, z, MIN_ARENA_SPACING) || !areaUntouched(world, x, z, half)) {
+        continue;
       }
       int ground = findGround(world, x, z);
-      if (ground == Integer.MIN_VALUE) {
-        return;
+      if (ground == Integer.MIN_VALUE || areaHasPlacedBlocks(world, x, z, half, ground)) {
+        continue;
       }
       String biome = world.getBlockAt(x, ground, z).getBiome().getKey().toString();
+      Random random = candidate.random();
       StructureType.pick(biome, random).ifPresent(type -> place(world, type, x, z, random));
-    });
+    }
+  }
+
+  private static boolean areaLoaded(World world, int x, int z, int half) {
+    for (int cx = (x - half) >> 4; cx <= (x + half) >> 4; cx++) {
+      for (int cz = (z - half) >> 4; cz <= (z + half) >> 4; cz++) {
+        if (!world.isChunkLoaded(cx, cz)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  /** No chunk of the area was visited for long (all of them are loaded, see areaLoaded). */
+  private static boolean areaUntouched(World world, int x, int z, int half) {
+    for (int cx = (x - half) >> 4; cx <= (x + half) >> 4; cx++) {
+      for (int cz = (z - half) >> 4; cz <= (z + half) >> 4; cz++) {
+        if (world.getChunkAt(cx, cz).getInhabitedTime() > MAX_INHABITED_TICKS) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  /** Whether a player placed any block in the area (FreeRPG's placed-block and Building trackers). */
+  private static boolean areaHasPlacedBlocks(World world, int x, int z, int half, int ground) {
+    mc.carlton.freerpg.core.info.server.PlacedBlocksManager placed =
+        new mc.carlton.freerpg.core.info.server.PlacedBlocksManager();
+    mc.carlton.freerpg.skills.building.BuildingBlockTracker building =
+        mc.carlton.freerpg.skills.building.BuildingBlockTracker.instance();
+    int bottom = Math.max(world.getMinHeight(), ground - 16);
+    int top = Math.min(world.getMaxHeight() - 1, ground + 48);
+    for (int bx = x - half; bx <= x + half; bx++) {
+      for (int bz = z - half; bz <= z + half; bz++) {
+        for (int by = bottom; by <= top; by++) {
+          if ((building != null && building.ownerOf(world.getUID(), bx, by, bz) != null)
+              || placed.isLocationTracked(new Location(world, bx, by, bz))) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
   }
 
   private static boolean isNearExistingSpot(int x, int z, int minDistance) {

@@ -25,6 +25,12 @@ import org.bukkit.inventory.ItemStack;
 /** Counts the things quests ask for that are not already counted by the skill code. */
 public final class QuestListener implements Listener {
 
+  private static final PlaceFarmGuard PLACE_GUARD = new PlaceFarmGuard();
+
+  private static String spot(org.bukkit.block.Block block) {
+    return block.getWorld().getUID() + ":" + block.getX() + ":" + block.getY() + ":" + block.getZ();
+  }
+
   @EventHandler
   public void onJoin(PlayerJoinEvent e) {
     try {
@@ -42,6 +48,7 @@ public final class QuestListener implements Listener {
     for (QuestPeriod period : QuestPeriod.values()) {
       Quests.manager(period).forget(e.getPlayer().getUniqueId());
     }
+    PLACE_GUARD.forget(e.getPlayer().getUniqueId());
   }
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -184,7 +191,21 @@ public final class QuestListener implements Listener {
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   public void onPlace(BlockPlaceEvent e) {
+    if (!Quests.counts(e.getPlayer())) {
+      return;
+    }
+    if (!PLACE_GUARD.onPlace(e.getPlayer().getUniqueId(), spot(e.getBlockPlaced()),
+        System.currentTimeMillis())) {
+      return; // pays back a counted block this player broke again (place-and-break farming)
+    }
     Quests.record(e.getPlayer(), QuestType.PLACE_BLOCKS,
         Set.of("ANY", e.getBlockPlaced().getType().name()), 1);
+  }
+
+  /** Breaking a block that was counted as placed takes that placement back (see PlaceFarmGuard). */
+  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+  public void onBreak(org.bukkit.event.block.BlockBreakEvent e) {
+    PLACE_GUARD.onBreak(e.getPlayer().getUniqueId(), spot(e.getBlock()),
+        System.currentTimeMillis());
   }
 }

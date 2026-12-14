@@ -245,6 +245,12 @@ public class PlayerStatsFilePreparation {
   }
 
   public void createPlayerFile(File f, String pName) {
+    synchronized (SaveLock.LOCK) {
+      createPlayerFileUnlocked(f, pName);
+    }
+  }
+
+  private void createPlayerFileUnlocked(File f, String pName) {
     try {
       playerData = YamlConfiguration.loadConfiguration(f);
       createPlayerYAML(pName);
@@ -255,6 +261,12 @@ public class PlayerStatsFilePreparation {
   }
 
   public void updatePlayerFile(File f, String pName, boolean isRealLogin) {
+    synchronized (SaveLock.LOCK) {
+      updatePlayerFileUnlocked(f, pName, isRealLogin);
+    }
+  }
+
+  private void updatePlayerFileUnlocked(File f, String pName, boolean isRealLogin) {
     try {
       playerData = YamlConfiguration.loadConfiguration(f);
       updatePlayerYAML(pName, isRealLogin);

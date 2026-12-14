@@ -41,6 +41,12 @@ public class BuildingBlocksFileManager {
 
   /** Writes the tracker to a temporary file first so a crash cannot leave a half-written file. */
   public void save() {
+    synchronized (mc.carlton.freerpg.core.serverFileManagement.SaveLock.LOCK) {
+      saveUnlocked();
+    }
+  }
+
+  private void saveUnlocked() {
     File f = file();
     File tmp = new File(f.getPath() + ".tmp");
     try {
