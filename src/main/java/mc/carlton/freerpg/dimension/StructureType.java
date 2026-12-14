@@ -13,7 +13,10 @@ import java.util.function.Function;
  */
 public enum StructureType {
   MOON_ARENA("moonArena", "Moon Arena", Mode.GROUND, 1,
-      List.of("moonfall:shattered_moon_plains"), StructureBlueprints::moonArena);
+      List.of("moonfall:shattered_moon_plains", "moonfall:ashen_shelf",
+          "moonfall:starshard_fields", "moonfall:bonewash_dunes",
+          "moonfall:frostveil_heights"),
+      StructureBlueprints::moonArena);
 
   /** Where a structure stands. */
   public enum Mode {

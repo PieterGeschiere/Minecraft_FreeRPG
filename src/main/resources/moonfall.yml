@@ -161,9 +161,16 @@ boss:
     shards: 4
     resin: 3
     exp: 500
+    # FreeRPG combat skill XP (split across Swordsmanship, Defense and Agility)
+    skillExp: 2500
+    # FreeRPG Global Perk Tokens
+    globalTokens: 1
+    # Award a high-tier enchanted book to each eligible fighter
+    enchantedBook: true
 
 structures:
-  # Boss arenas (Moon Arena) are placed by the plugin in Shattered Moon Plains when a chunk is created.
+  # Boss arenas (Moon Arena) are placed by the plugin in open Moonfall biomes when a chunk is created.
+  # Right-click an Echo Shard in the air inside Moonfall to sense the nearest discovered arena.
   enabled: true
   chancePerChunk: 0.03
   landingExclusionChunks: 3

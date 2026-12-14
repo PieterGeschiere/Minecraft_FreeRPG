@@ -264,6 +264,18 @@ public final class MoonfallConfig {
     return Math.max(0, config.getInt("boss.rewards.exp", 500));
   }
 
+  public static int bossRewardSkillExp() {
+    return Math.max(0, config.getInt("boss.rewards.skillExp", 2500));
+  }
+
+  public static int bossRewardGlobalTokens() {
+    return Math.max(0, config.getInt("boss.rewards.globalTokens", 1));
+  }
+
+  public static boolean bossRewardEnchantedBook() {
+    return config.getBoolean("boss.rewards.enchantedBook", true);
+  }
+
   public static int bossAddsPerPhase() {
     return Math.max(0, Math.min(12, config.getInt("boss.addsPerPhase", 3)));
   }

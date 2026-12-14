@@ -438,7 +438,7 @@ Moonfall stays off and admins are told why.
   tall blackstone spires, amethyst crystal fields, bone-white dunes, a red marsh, a silver orchard with
   glowing fruit, and more). It is all datapack data, so it can be changed without touching the plugin.
 - **Always night:** every day brings one modifier, announced with a title and shown above the hotbar.
-- **What to do there:** elite monsters and the Moonwarden boss, called at the altar inside a Moon Arena with shards.
+- **What to do there:** elite monsters and the Moonwarden boss, called at the altar inside a Moon Arena with shards (right-click a shard in the air inside Moonfall to sense the nearest arena).
 - **Hand-built boss arena:** `/frpg moonfall structure export moonArena` saves the boss arena as a structure
   file in `plugins/FreeRPG/moonfall-structures/`. Edit it in creative mode with structure blocks, save it under
   the same name, and the plugin uses your file instead of the generated arena.

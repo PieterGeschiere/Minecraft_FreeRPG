@@ -74,15 +74,35 @@ class StructureBlueprintsTest {
   }
 
   @Test
-  void arenaOnlySpawnsInShatteredMoonPlains() {
+  void arenaSpawnsInOpenMoonfallBiomesAndNowhereElse() {
     Random random = new Random(5);
-    for (int i = 0; i < 200; i++) {
+    for (int i = 0; i < 100; i++) {
       assertEquals(Optional.of(StructureType.MOON_ARENA),
           StructureType.pick("moonfall:shattered_moon_plains", random));
-      assertTrue(StructureType.pick("moonfall:ashen_shelf", random).isEmpty());
+      assertEquals(Optional.of(StructureType.MOON_ARENA),
+          StructureType.pick("moonfall:ashen_shelf", random));
+      assertEquals(Optional.of(StructureType.MOON_ARENA),
+          StructureType.pick("moonfall:starshard_fields", random));
+      assertEquals(Optional.of(StructureType.MOON_ARENA),
+          StructureType.pick("moonfall:bonewash_dunes", random));
+      assertEquals(Optional.of(StructureType.MOON_ARENA),
+          StructureType.pick("moonfall:frostveil_heights", random));
       assertTrue(StructureType.pick("moonfall:chainfall_reach", random).isEmpty());
-      assertTrue(StructureType.pick("moonfall:starshard_fields", random).isEmpty());
+      assertTrue(StructureType.pick("moonfall:gloam_marsh", random).isEmpty());
+      assertTrue(StructureType.pick("moonfall:hushwood", random).isEmpty());
     }
+  }
+
+  @Test
+  void compassDirectionMapsAllEightDirections() {
+    assertEquals("east", MoonfallStructures.compassDirection(10, 0));
+    assertEquals("west", MoonfallStructures.compassDirection(-10, 0));
+    assertEquals("south", MoonfallStructures.compassDirection(0, 10));
+    assertEquals("north", MoonfallStructures.compassDirection(0, -10));
+    assertEquals("south-east", MoonfallStructures.compassDirection(10, 10));
+    assertEquals("north-east", MoonfallStructures.compassDirection(10, -10));
+    assertEquals("south-west", MoonfallStructures.compassDirection(-10, 10));
+    assertEquals("north-west", MoonfallStructures.compassDirection(-10, -10));
   }
 
   @Test

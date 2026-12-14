@@ -29,7 +29,7 @@ import org.bukkit.plugin.Plugin;
 public final class MoonfallStructures implements Listener {
 
   /** Minimum horizontal distance (in blocks) between two generated boss arenas. */
-  static final int MIN_ARENA_SPACING = 64;
+  static final int MIN_ARENA_SPACING = 96;
 
   /** A recorded structure location. */
   record Spot(StructureType type) {
@@ -289,7 +289,23 @@ public final class MoonfallStructures implements Listener {
       Location origin = new Location(world, x - size.getBlockX() / 2, originY, z - size.getBlockZ() / 2);
       structure.place(origin, false, org.bukkit.block.structure.StructureRotation.NONE,
           org.bukkit.block.structure.Mirror.NONE, 0, 1.0f, RANDOM);
-      SPOTS.put(key(x, base + 2, z), new Spot(type));
+      String altarName = MoonfallConfig.bossAltarBlock();
+      boolean foundAltar = false;
+      for (int dx = 0; dx < size.getBlockX() && !foundAltar; dx++) {
+        for (int dy = 0; dy < size.getBlockY() && !foundAltar; dy++) {
+          for (int dz = 0; dz < size.getBlockZ(); dz++) {
+            Block b = world.getBlockAt(origin.getBlockX() + dx, originY + dy, origin.getBlockZ() + dz);
+            if (b.getType().name().equalsIgnoreCase(altarName)) {
+              SPOTS.put(key(b.getX(), b.getY(), b.getZ()), new Spot(type));
+              foundAltar = true;
+              break;
+            }
+          }
+        }
+      }
+      if (!foundAltar) {
+        SPOTS.put(key(x, base + 2, z), new Spot(type));
+      }
       dirty = true;
       return true;
     } catch (IOException | RuntimeException e) {
@@ -369,6 +385,59 @@ public final class MoonfallStructures implements Listener {
       return o.endsWith("_WALL") || solid;
     }
     return o.endsWith("_PANE") || o.equals("IRON_BARS") || o.endsWith("_WALL") || solid;
+  }
+
+  /** True only when this exact block is a registered Moon Arena altar. */
+  static boolean isArenaAltar(Block block) {
+    if (block == null) {
+      return false;
+    }
+    Spot spot = SPOTS.get(key(block.getX(), block.getY(), block.getZ()));
+    return spot != null && spot.type() == StructureType.MOON_ARENA;
+  }
+
+  /** Nearest registered Moon Arena location to (x, z), or null when none have been discovered. */
+  static Location nearestArena(World world, int x, int z) {
+    long bestDistSq = Long.MAX_VALUE;
+    int bx = 0;
+    int by = 0;
+    int bz = 0;
+    boolean found = false;
+    for (Map.Entry<Long, Spot> entry : SPOTS.entrySet()) {
+      if (entry.getValue().type() != StructureType.MOON_ARENA) {
+        continue;
+      }
+      long k = entry.getKey();
+      int sx = unpackX(k);
+      int sz = unpackZ(k);
+      long dx = sx - (long) x;
+      long dz = sz - (long) z;
+      long distSq = dx * dx + dz * dz;
+      if (distSq < bestDistSq) {
+        bestDistSq = distSq;
+        bx = sx;
+        by = unpackY(k);
+        bz = sz;
+        found = true;
+      }
+    }
+    return found ? new Location(world, bx + 0.5, by + 1.0, bz + 0.5) : null;
+  }
+
+  /** Human-readable 8-way compass direction from (0, 0) to (dx, dz). */
+  static String compassDirection(double dx, double dz) {
+    double angle = Math.toDegrees(Math.atan2(dz, dx)); // 0 = east, 90 = south, -90 = north
+    int octant = (int) Math.floor((angle + 202.5) / 45.0) % 8;
+    return switch (octant) {
+      case 0 -> "west";
+      case 1 -> "north-west";
+      case 2 -> "north";
+      case 3 -> "north-east";
+      case 4 -> "east";
+      case 5 -> "south-east";
+      case 6 -> "south";
+      default -> "south-west";
+    };
   }
 
   /** Structures per type, for the admin list. */
