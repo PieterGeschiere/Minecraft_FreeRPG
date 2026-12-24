@@ -1,5 +1,6 @@
 package mc.carlton.freerpg.events.building;
 
+import mc.carlton.freerpg.core.info.server.BlockProtection;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -93,6 +94,9 @@ public class BuildingListener implements Listener {
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   public void onBreak(BlockBreakEvent e) {
+    if (e instanceof BlockProtection.CheckEvent) {
+      return;
+    }
     if (!Building.isEnabled()) {
       return;
     }

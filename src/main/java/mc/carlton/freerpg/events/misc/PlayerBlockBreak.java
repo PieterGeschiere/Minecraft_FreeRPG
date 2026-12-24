@@ -1,5 +1,6 @@
 package mc.carlton.freerpg.events.misc;
 
+import mc.carlton.freerpg.core.info.server.BlockProtection;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -35,6 +36,9 @@ public class PlayerBlockBreak implements Listener {
 
   @EventHandler(priority = EventPriority.HIGHEST)
   void onblockBreak(BlockBreakEvent e) {
+    if (e instanceof BlockProtection.CheckEvent) {
+      return;
+    }
     //WorldGuard Check
     if (e.isCancelled()) {
       return;

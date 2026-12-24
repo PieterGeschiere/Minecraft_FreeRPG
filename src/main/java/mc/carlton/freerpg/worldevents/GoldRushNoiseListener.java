@@ -1,5 +1,6 @@
 package mc.carlton.freerpg.worldevents;
 
+import mc.carlton.freerpg.core.info.server.BlockProtection;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -77,6 +78,9 @@ public final class GoldRushNoiseListener implements Listener {
    */
   @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
   void onBreakCheck(BlockBreakEvent e) {
+    if (e instanceof BlockProtection.CheckEvent) {
+      return;
+    }
     Player p = e.getPlayer();
     if ((p.getGameMode() != GameMode.SURVIVAL && p.getGameMode() != GameMode.ADVENTURE)
         || !WorldEvents.isActive(TYPE, p.getWorld())) {

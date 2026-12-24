@@ -39,7 +39,7 @@ public class ConfirmGuiCommand implements SubCommand {
     }
     Player p = (Player) sender;
     LanguageSelector lang = new LanguageSelector(p);
-    String[] labels_0 = SkillRegistry.labelArrayWithGlobal();
+    String[] labels_0 = SkillRegistry.labelArray(); // the global tree cannot be refunded
     String[] titles_0 = new String[labels_0.length];
     for (int i = 0; i < labels_0.length; i++) {
       titles_0[i] = lang.getString(labels_0[i]);

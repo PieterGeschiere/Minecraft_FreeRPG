@@ -17,8 +17,26 @@ import org.bukkit.util.FileUtil;
 
 public class YMLManager {
 
+  /** Replaces a file the server cannot read by the default one, after keeping a copy of it. */
+  private void replaceIfUnreadable(Plugin plugin, String fileName) {
+    File file = new File(plugin.getDataFolder(), fileName);
+    if (SafeYaml.isValid(file)) {
+      return;
+    }
+    File kept = SafeYaml.preserve(file);
+    if (kept == null) {
+      return;
+    }
+    FreeRPG.log(Level.ERROR, "[FreeRPG] " + fileName + " has a YAML syntax error, so DEFAULT"
+        + " SETTINGS are used. Your file was kept as " + kept.getPath()
+        + ": fix the error there, copy it back and restart.");
+    plugin.saveResource(fileName, true);
+  }
+
   public void updateCheckYML(String fileName) {
     Plugin plugin = FreeRPG.getPlugin(FreeRPG.class);
+    replaceIfUnreadable(plugin, "advancedConfig.yml");
+    replaceIfUnreadable(plugin, fileName);
     File f0 = new File(plugin.getDataFolder(), "advancedConfig.yml");
     f0.setReadable(true, false);
     f0.setWritable(true, false);

@@ -12,7 +12,6 @@ import mc.carlton.freerpg.FreeRPG;
 import mc.carlton.freerpg.config.ConfigLoad;
 import org.apache.logging.log4j.Level;
 import org.bukkit.configuration.file.FileConfiguration;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -252,9 +251,9 @@ public class PlayerStatsFilePreparation {
 
   private void createPlayerFileUnlocked(File f, String pName) {
     try {
-      playerData = YamlConfiguration.loadConfiguration(f);
+      playerData = SafeYaml.load(f);
       createPlayerYAML(pName);
-      playerData.save(f);
+      SafeYaml.save(playerData, f);
     } catch (IOException exception) {
       FreeRPG.log(Level.ERROR, exception.getMessage());
     }
@@ -268,9 +267,9 @@ public class PlayerStatsFilePreparation {
 
   private void updatePlayerFileUnlocked(File f, String pName, boolean isRealLogin) {
     try {
-      playerData = YamlConfiguration.loadConfiguration(f);
+      playerData = SafeYaml.load(f);
       updatePlayerYAML(pName, isRealLogin);
-      playerData.save(f);
+      SafeYaml.save(playerData, f);
     } catch (IOException exception) {
       FreeRPG.log(Level.ERROR, exception.getMessage());
     }

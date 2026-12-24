@@ -238,7 +238,7 @@ public final class Quests {
         baseExp);
   }
 
-  static void record(Player p, QuestType type, Set<String> tags, int amount) {
+  public static void record(Player p, QuestType type, Set<String> tags, int amount) {
     if (counts(p)) {
       recordAll(p.getUniqueId(), type, tags, amount);
     }

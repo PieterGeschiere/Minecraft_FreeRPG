@@ -89,7 +89,7 @@ public class SetTokensCommand implements SubCommand {
     }
 
     int amount = CommandSupport.getArgumentAsInteger(amountInput);
-    if (amount == Integer.MAX_VALUE) {
+    if (amount == Integer.MAX_VALUE || amount < 0) {
       commandHelper.sendImproperArgumentsMessage();
       return true; //Improper argument (amount not integer)
     }

@@ -1,91 +1,61 @@
 package mc.carlton.freerpg.core.info.server;
 
-import java.util.HashSet;
+import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import mc.carlton.freerpg.FreeRPG;
+import mc.carlton.freerpg.core.serverFileManagement.PlacedBlockLine;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitRunnable;
 
+/**
+ * The blocks placed by players. They are kept by world name and not by world, so the blocks of a
+ * world that is loaded later (Multiverse, a dimension) or unloaded for a while are not lost.
+ */
 public class PlacedBlocksManager {
 
-  // Thread-safe sets: the periodic save copies these from an async task while the main thread mutates them.
-  private static Set<Location> blocks = ConcurrentHashMap.newKeySet(); //The set of all tracked blocks on the server
-  private static Set<Location> temporaryBlocks = ConcurrentHashMap.newKeySet();  //Temporary blocks to be added to blocks later, but are still checked to see if tracked
-  private static boolean isFileMangerMakingCopy = false;
-  private static int copiesBeingMade = 0;
+  // Thread-safe: the periodic save copies these from an async task while the main thread changes them
+  private static volatile Set<PlacedBlockLine.Parsed> blocks = ConcurrentHashMap.newKeySet();
 
+  private static PlacedBlockLine.Parsed recordOf(Location location) {
+    World world = location.getWorld();
+    return new PlacedBlockLine.Parsed(world == null ? "" : world.getName(), location.getBlockX(),
+        location.getBlockY(), location.getBlockZ());
+  }
 
   public boolean isBlockTracked(Block block) {
-    Location location = block.getLocation();
-    return isLocationTracked(location);
+    return isLocationTracked(block.getLocation());
   }
 
   public boolean isLocationTracked(Location location) {
-    return blocks.contains(location) || temporaryBlocks.contains(
-        location); //If it is in EITHER list
+    return blocks.contains(recordOf(location));
   }
 
-  public HashSet<Location> getBlocks() {
-    isFileMangerMakingCopy = true; //Let all classes know a copy is being made
-    copiesBeingMade += 1; //Add to total number of copies currently being made
-    HashSet<Location> blocksCopy = new HashSet<>(blocks);
-    copiesBeingMade -= 1; //Copy is made, reduce the number of total copies currently being made by one
-    if (copiesBeingMade
-        <= 0) { //If there are no copies being made (It can be the case that multiple calls to getBlocksMap() were made around the same time
-      isFileMangerMakingCopy = false; // we can say tell all classes that no copies are being made
-    }
-    return blocksCopy;
+  /** A copy of every placed block, also those in worlds that are not loaded. */
+  public List<PlacedBlockLine.Parsed> getRecords() {
+    return List.copyOf(blocks);
   }
 
-  public void setBlocksMap(HashSet<Location> newblocks) {
-    Set<Location> replacement = ConcurrentHashMap.newKeySet();
-    replacement.addAll(newblocks);
-    PlacedBlocksManager.blocks = replacement;
+  public void setRecords(Collection<PlacedBlockLine.Parsed> records) {
+    Set<PlacedBlockLine.Parsed> replacement = ConcurrentHashMap.newKeySet();
+    replacement.addAll(records);
+    blocks = replacement;
   }
 
   public void addBlock(Block block) {
-    Location location = block.getLocation();
-    addLocation(location);
+    addLocation(block.getLocation());
   }
 
   public void addLocation(Location location) {
-    temporaryBlocks.add(
-        location); //Adds the location to a temporary list (NEVER saved to file or iterated through)
-    if (!isFileMangerMakingCopy) { //If we are making a copy
-      blocks.add(location); //add the location to the main list of block
-      temporaryBlocks.remove(location);  //Remove from the secondary list
-    } else { //If we're not making a copy
-      Plugin plugin = FreeRPG.getPlugin(FreeRPG.class);
-      new BukkitRunnable() { //Try again in 1 tick (0.05 s)
-        @Override
-        public void run() {
-          addLocation(location);
-        }
-      }.runTaskLater(plugin, 1).getTaskId();
-    }
+    blocks.add(recordOf(location));
   }
 
   public void removeBlock(Block block) {
-    Location location = block.getLocation();
-    removeLocation(location);
+    removeLocation(block.getLocation());
   }
 
   public void removeLocation(Location location) {
-    if (!isFileMangerMakingCopy) { //If we are not currently making a copy, remove the block
-      if (blocks.contains(location)) {
-        blocks.remove(location);
-      }
-    } else { //If we are currently making a copy, wait a tick to try to remove the location again
-      Plugin plugin = FreeRPG.getPlugin(FreeRPG.class);
-      new BukkitRunnable() {
-        @Override
-        public void run() {
-          removeLocation(location);
-        }
-      }.runTaskLater(plugin, 1).getTaskId();
-    }
+    blocks.remove(recordOf(location));
   }
 }

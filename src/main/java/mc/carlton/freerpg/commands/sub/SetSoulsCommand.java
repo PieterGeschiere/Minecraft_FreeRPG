@@ -49,7 +49,7 @@ public class SetSoulsCommand implements SubCommand {
     }
 
     int souls = CommandSupport.getArgumentAsInteger(soulsInput);
-    if (souls == Integer.MAX_VALUE) {
+    if (souls == Integer.MAX_VALUE || souls < 0) {
       commandHelper.sendImproperArgumentsMessage();
       return true; //Improper argument (souls not integer)
     }

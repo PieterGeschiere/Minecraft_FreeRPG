@@ -7,7 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import mc.carlton.freerpg.config.ConfigLoad;
-import mc.carlton.freerpg.core.info.server.WorldGuardChecks;
+import mc.carlton.freerpg.core.info.server.BlockProtection;
+import mc.carlton.freerpg.core.info.server.PlacedBlocksManager;
 import mc.carlton.freerpg.utils.game.BlockFaceTracker;
 import mc.carlton.freerpg.utils.game.PerkEffects;
 import mc.carlton.freerpg.utils.game.TrackItem;
@@ -143,7 +144,7 @@ public class Digging extends Skill {
     if (!runMethods) {
       return;
     }
-    WorldGuardChecks BuildingCheck = new WorldGuardChecks();
+    PlacedBlocksManager placedBlocksManager = new PlacedBlocksManager();
     World world = p.getWorld();
     Map<String, ArrayList<Number>> pStat = pStatClass.getPlayerData();
     int megaDigLevel = (int) pStat.get(skillName).get(13);
@@ -170,19 +171,24 @@ public class Digging extends Skill {
             Block planeBlock = block.getRelative(x, y, z);
             Material blockType = planeBlock.getType();
             Location blockLocation = planeBlock.getLocation();
-            if (!BuildingCheck.canBuild(p, blockLocation)) {
-              continue;
-            }
-            if (diggingEXP.containsKey(blockType)) {
+            if (diggingEXP.containsKey(blockType) && BlockProtection.canBreak(p, planeBlock)) {
               damageTool(configLoad.getDurabilityModifiers().get("megaDig"));
-              increaseStats.changeEXP(skillName, (int) Math.round(
-                  diggingEXP.get(blockType) * configLoad.getSpecialMultiplier()
-                      .get("megaDigEXPMultiplier")));
+              //Blocks a player placed drop themselves, but give no exp or treasure
+              boolean natural = !placedBlocksManager.isBlockTracked(planeBlock);
+              if (natural) {
+                increaseStats.changeEXP(skillName, (int) Math.round(
+                    diggingEXP.get(blockType) * configLoad.getSpecialMultiplier()
+                        .get("megaDigEXPMultiplier")));
+              } else {
+                placedBlocksManager.removeBlock(planeBlock);
+              }
               Collection<ItemStack> drops = planeBlock.getDrops(itemInHand);
               for (ItemStack stack : drops) {
                 dropItemNaturally(blockLocation, stack);
               }
-              diggingTreasureDrop(world, blockLocation, blockType);
+              if (natural) {
+                diggingTreasureDrop(world, blockLocation, blockType);
+              }
               PerkEffects.megaDigBlock(planeBlock);
               dugBlocks++;
               planeBlock.setType(Material.AIR);

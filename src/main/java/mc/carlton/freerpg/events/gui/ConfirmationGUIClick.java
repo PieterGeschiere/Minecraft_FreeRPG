@@ -113,7 +113,14 @@ public class ConfirmationGUIClick implements Listener {
             p.closeInventory(); // a disabled (or retired) skill cannot be refunded
             return;
           }
-          if (souls >= refundCost) {
+          if (pStatAll.get("global").get(9).intValue() <= 0) {
+            // the window can also be opened by command, without the button that checks this perk
+            GuiSounds.deny(p);
+            LanguageSelector langManager = new LanguageSelector(p);
+            p.sendMessage(ChatColor.RED + langManager.getString("needToUnlock") + " "
+                + ChatColor.BOLD + langManager.getString("globalPerkTitle7") + ChatColor.RESET
+                + ChatColor.RED + " " + langManager.getString("refundSkill2"));
+          } else if (souls >= refundCost) {
 
             //Refund the skill tree
             refundStat.refundSkillTree(skillName);

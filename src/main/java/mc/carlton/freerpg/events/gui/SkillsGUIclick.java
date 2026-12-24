@@ -103,58 +103,46 @@ public class SkillsGUIclick implements Listener {
             break;
           case PINK_TERRACOTTA:
           case YELLOW_TERRACOTTA:
-            if (pStats.get(3).intValue() > 0) {
+            int perk = SkillRegistry.isPassive(skillName) ? PerkRules.passivePerk(e.getSlot())
+                : PerkRules.mainPerk(e.getSlot());
+            if (perk == PerkRules.NONE) {
+              break;
+            }
+            if (!PerkRules.canBuySkillPerk(pStats, perk)) {
+              GuiSounds.deny(p);
+              boolean maxed = pStats.get(perk).intValue() >= PerkRules.skillPerkMax(perk);
+              p.sendMessage(ChatColor.RED + langManager.getString(
+                  maxed ? "maxedOutPerk" : perk == 13 ? "perkRequirementM" : "perkRequirement"));
+            } else if (pStats.get(3).intValue() > 0) {
               pStats.set(3, pStats.get(3).intValue() - 1);
               GuiSounds.upgrade(p);
-              switch (e.getSlot()) {
-                case 20:
-                case 11:
-                  pStats.set(7, pStats.get(7).intValue() + 1);
-                  break;
-                case 29:
-                  pStats.set(8, pStats.get(8).intValue() + 1);
-                  break;
-                case 23:
-                case 13:
-                  pStats.set(9, pStats.get(9).intValue() + 1);
-                  break;
-                case 31:
-                  pStats.set(10, pStats.get(10).intValue() + 1);
-                  break;
-                case 7:
-                  pStats.set(11, pStats.get(11).intValue() + 1);
-                  break;
-                case 43:
-                  pStats.set(12, pStats.get(12).intValue() + 1);
-                  break;
-                case 26:
-                  pStats.set(13, pStats.get(13).intValue() + 1);
-                  if (skillName.equals("farming")) {
-                    pStatAll.put(skillName, pStats);
-                    statAll.put(uuid, pStatAll);
-                    pStatClass.setData(statAll);
-                    Farming farmingClass = new Farming(p);
-                    farmingClass.oneWithNatureStart();
-                  } else if (skillName.equals("fishing")) {
-                    pStatAll.put(skillName, pStats);
-                    statAll.put(uuid, pStatAll);
-                    pStatClass.setData(statAll);
-                    Fishing fishingClass = new Fishing(p);
-                    fishingClass.fishPersonStart();
-                  } else if (skillName.equals("defense")) {
-                    pStatAll.put(skillName, pStats);
-                    statAll.put(uuid, pStatAll);
-                    pStatClass.setData(statAll);
-                    Defense defenseClass = new Defense(p);
-                    defenseClass.hearty();
-                  } else if (skillName.equals("agility")) {
-                    pStatAll.put(skillName, pStats);
-                    statAll.put(uuid, pStatAll);
-                    pStatClass.setData(statAll);
-                    Agility agilityClass = new Agility(p);
-                    agilityClass.gracefulFeetStart();
-                  }
-                  break;
+              pStats.set(perk, pStats.get(perk).intValue() + 1);
+              if (perk == 13) {
+                if (skillName.equals("farming")) {
+                  pStatAll.put(skillName, pStats);
+                  statAll.put(uuid, pStatAll);
+                  pStatClass.setData(statAll);
+                  Farming farmingClass = new Farming(p);
+                  farmingClass.oneWithNatureStart();
+                } else if (skillName.equals("fishing")) {
+                  pStatAll.put(skillName, pStats);
+                  statAll.put(uuid, pStatAll);
+                  pStatClass.setData(statAll);
+                  Fishing fishingClass = new Fishing(p);
+                  fishingClass.fishPersonStart();
+                } else if (skillName.equals("defense")) {
+                  pStatAll.put(skillName, pStats);
+                  statAll.put(uuid, pStatAll);
+                  pStatClass.setData(statAll);
+                  Defense defenseClass = new Defense(p);
+                  defenseClass.hearty();
+                } else if (skillName.equals("agility")) {
+                  pStatAll.put(skillName, pStats);
+                  statAll.put(uuid, pStatAll);
+                  pStatClass.setData(statAll);
+                  Agility agilityClass = new Agility(p);
+                  agilityClass.gracefulFeetStart();
+                }
               }
               pStatAll.put(skillName, pStats);
               statAll.put(uuid, pStatAll);
@@ -356,52 +344,23 @@ public class SkillsGUIclick implements Listener {
             }
             break;
           case PINK_TERRACOTTA:
-            if (pStats.get(1).intValue() > 0) {
+            int perk = PerkRules.globalPerk(e.getSlot());
+            if (perk == PerkRules.NONE) {
+              break;
+            }
+            if (!PerkRules.canBuyGlobalPerk(pStats, perk)) {
+              GuiSounds.deny(p);
+              p.sendMessage(ChatColor.RED + langManager.getString(
+                  pStats.get(perk).intValue() > 0 ? "maxedOutPerk" : "requiredGlobalPerks0"));
+            } else if (pStats.get(1).intValue() > 0) {
               pStats.set(1, pStats.get(1).intValue() - 1);
               GuiSounds.upgrade(p);
-              switch (e.getSlot()) {
-                case 1:
-                  pStats.set(2, pStats.get(2).intValue() + 1);
-                  break;
-                case 19:
-                  pStats.set(3, pStats.get(3).intValue() + 1);
-                  break;
-                case 37:
-                  pStats.set(4, pStats.get(4).intValue() + 1);
-                  break;
-                case 3:
-                  pStats.set(5, pStats.get(5).intValue() + 1);
-                  Global globalClass5 = new Global(p);
-                  globalClass5.skillTokenBoost(5);
-                  break;
-                case 21:
-                  pStats.set(6, pStats.get(6).intValue() + 1);
-                  Global globalClass6 = new Global(p);
-                  globalClass6.skillTokenBoost(6);
-                  break;
-                case 39:
-                  pStats.set(7, pStats.get(7).intValue() + 1);
-                  Global globalClass7 = new Global(p);
-                  globalClass7.skillTokenBoost(7);
-                  mc.carlton.freerpg.weaponskills.WeaponSkillManager.refreshPerkBonuses(p);
-                  break;
-                case 6:
-                  pStats.set(8, pStats.get(8).intValue() + 1);
-                  break;
-                case 24:
-                  pStats.set(9, pStats.get(9).intValue() + 1);
-
-                                      /* Old Skill_3b perk
-                                      Global globalClass9 = new Global(p);
-                                      globalClass9.passiveTokenBoost();
-                                       */
-                  break;
-                case 42:
-                  pStats.set(10, pStats.get(10).intValue() + 1);
-                  break;
-                case 26:
-                  pStats.set(11, pStats.get(11).intValue() + 1);
-                  break;
+              pStats.set(perk, pStats.get(perk).intValue() + 1);
+              if (perk >= 5 && perk <= 7) {
+                new Global(p).skillTokenBoost(perk);
+              }
+              if (perk == 7) {
+                mc.carlton.freerpg.weaponskills.WeaponSkillManager.refreshPerkBonuses(p);
               }
               pStatAll.put(skillName, pStats);
               statAll.put(p.getUniqueId(), pStatAll);

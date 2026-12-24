@@ -11,10 +11,10 @@ import java.util.UUID;
 import mc.carlton.freerpg.FreeRPG;
 import mc.carlton.freerpg.config.ConfigLoad;
 import mc.carlton.freerpg.core.serverFileManagement.PlayerFilesManager;
+import mc.carlton.freerpg.core.serverFileManagement.SafeYaml;
 import org.apache.logging.log4j.Level;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.FileConfiguration;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -47,9 +47,7 @@ public class PlayerStatsLoadIn {
 
   /** Reads a player file; never while another thread writes one (see SaveLock). */
   private static FileConfiguration readFile(File file) {
-    synchronized (mc.carlton.freerpg.core.serverFileManagement.SaveLock.LOCK) {
-      return YamlConfiguration.loadConfiguration(file);
-    }
+    return SafeYaml.load(file);
   }
 
   PlayerStatsLoadIn(FileConfiguration playerData) {
@@ -256,7 +254,7 @@ public class PlayerStatsLoadIn {
       playerData.set("general.language", playerLanguage);
 
       applyStatsToYaml(pStatAll, playerData, expBarToggles, abilityToggles);
-      playerData.save(f);
+      SafeYaml.save(playerData, f);
       PlayerStats playerStats = new PlayerStats(pUUID);
       playerStats.setPlayerAreStatsSaved(true);
       if (pName != null) {

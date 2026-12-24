@@ -47,6 +47,7 @@ public class ChangeStats {
   private UUID uuid;
   private boolean isCommand;
   private boolean isSilent;
+  private boolean isResync; //Exp the player already owns is being counted again
 
   public ChangeStats(Player p) {
     this.p = p;
@@ -82,9 +83,13 @@ public class ChangeStats {
     return hasPerms;
   }
 
+  /** Adds exp without running over the largest number, which would make it negative. */
+  static int addExp(int exp, int change) {
+    return (int) Math.min((long) exp + change, Integer.MAX_VALUE);
+  }
+
   public void changeEXP(String skillName, int expChange) {
-    boolean hasPerms = checkPerms(skillName);
-    if (!hasPerms) {
+    if (!isResync && !checkPerms(skillName)) {
       return;
     }
     if (p.getGameMode() == GameMode.CREATIVE && !isCommand) {
@@ -102,7 +107,8 @@ public class ChangeStats {
       String skillTitle = titles_0[labels_arr.indexOf(skillName)];
 
       //Check if gaining skill EXP is disabled or the skill is disabled
-      if (!allowedSkillGainEXPMap.get(skillName) || !allowedSkillsMap.get(skillName)) {
+      if (!isResync && (!allowedSkillGainEXPMap.get(skillName)
+          || !allowedSkillsMap.get(skillName))) {
         return;
       }
 
@@ -153,8 +159,8 @@ public class ChangeStats {
       }
 
       // set new stats
-      exp += expChange;
-      int totalEXP = (int) pGlobalStats.get(29) + expChange;
+      exp = addExp(exp, expChange);
+      int totalEXP = addExp((int) pGlobalStats.get(29), expChange);
       int level = 0;
       int newTokens_S = 0;
       int newTokens_P = 0;
@@ -408,7 +414,9 @@ public class ChangeStats {
         resetStat(label); //Reset all stats
       }
       for (String label : labels_1) { //Might cause global token errors if done in the same loop
+        isResync = true; //Also for skills the player may not gain exp in right now
         changeEXP(label, expTotalMap.get(label)); //Increase experience for all stats
+        isResync = false;
       }
       LanguageSelector lang = new LanguageSelector(p);
       p.sendMessage(ChatColor.RED + lang.getString("statsUpdated"));

@@ -1,5 +1,6 @@
 package mc.carlton.freerpg.commands.sub;
 
+import mc.carlton.freerpg.core.info.player.PlayerStats;
 import java.util.List;
 import mc.carlton.freerpg.FreeRPG;
 import mc.carlton.freerpg.commands.CommandHelper;
@@ -55,7 +56,9 @@ public class AddMultiplierCommand implements SubCommand {
     }
 
     ChangeStats setMultiplier = new ChangeStats(target);
-    setMultiplier.changeStat("global", 23, multiplier);
+    double current = new PlayerStats(target).getPlayerData().get("global").get(23).doubleValue();
+    //A negative amount lowers the multiplier, but never below zero
+    setMultiplier.changeStat("global", 23, Math.max(multiplier, -current));
     return true;
   }
 }

@@ -7,6 +7,7 @@ import java.util.UUID;
 import mc.carlton.freerpg.FreeRPG;
 import mc.carlton.freerpg.core.info.server.RecentLogouts;
 import mc.carlton.freerpg.core.leaveAndJoin.LoginProcedure;
+import mc.carlton.freerpg.core.serverFileManagement.PlayerFilesManager;
 import mc.carlton.freerpg.core.serverFileManagement.PlayerStatsFilePreparation;
 import org.apache.logging.log4j.Level;
 import org.bukkit.Bukkit;
@@ -48,7 +49,10 @@ public class OfflinePlayerStatLoadIn {
         HashSet<Long> times = new HashSet<>();
         double N = 0;
         for (File f : allUsers) {
-          UUID pUUID = UUID.fromString(f.getName().replace(".yml", ""));
+          UUID pUUID = PlayerFilesManager.uuidOf(f).orElse(null);
+          if (pUUID == null) {
+            continue; // not the file of a player
+          }
           PlayerStats playerStats = new PlayerStats(pUUID);
           if (playerStats.isPlayerRegistered()) {
             continue;

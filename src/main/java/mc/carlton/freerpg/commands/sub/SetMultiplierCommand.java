@@ -49,7 +49,7 @@ public class SetMultiplierCommand implements SubCommand {
     }
 
     double multiplier = CommandSupport.getArgumentAsDouble(multiplierInput);
-    if (multiplier == Double.MAX_VALUE) {
+    if (multiplier == Double.MAX_VALUE || multiplier < 0) {
       commandHelper.sendImproperArgumentsMessage();
       return true; //Improper argument (amount not integer)
     }

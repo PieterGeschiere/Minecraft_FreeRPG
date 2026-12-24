@@ -15,7 +15,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
-import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -68,14 +67,9 @@ public class MenuSounds implements Listener {
     }, 2L);
   }
 
-  /** The menus of the original skills have the player as holder, the weapon menus their own. */
+  /** Every FreeRPG menu has its own holder class. */
   private static boolean isFreeRpgMenu(Inventory inventory) {
     InventoryHolder holder = inventory.getHolder();
-    if (holder instanceof Player) {
-      // the player's own crafting grid and ender chest have the player as holder as well, so only
-      // a plain chest style inventory counts
-      return inventory.getType() == InventoryType.CHEST;
-    }
     return holder != null && holder.getClass().getName().startsWith("mc.carlton.freerpg.");
   }
 

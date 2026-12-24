@@ -2,6 +2,7 @@ package mc.carlton.freerpg.core.serverFileManagement;
 
 import java.io.File;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import mc.carlton.freerpg.FreeRPG;
@@ -50,6 +51,19 @@ public class PlayerFilesManager {
     f.setWritable(true, false);
     addPlayerFile(playerUUID, f);
     return f;
+  }
+
+  /** The player a file of the PlayerDatabase folder belongs to, empty for any other file. */
+  public static Optional<UUID> uuidOf(File file) {
+    String name = file.getName();
+    if (name.length() != 40 || !name.endsWith(".yml")) {
+      return Optional.empty();
+    }
+    try {
+      return Optional.of(UUID.fromString(name.substring(0, 36)));
+    } catch (IllegalArgumentException e) {
+      return Optional.empty();
+    }
   }
 
   public void removePlayerFile(Player p) {

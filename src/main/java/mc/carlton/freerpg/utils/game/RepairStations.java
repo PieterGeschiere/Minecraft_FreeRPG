@@ -1,5 +1,6 @@
 package mc.carlton.freerpg.utils.game;
 
+import mc.carlton.freerpg.core.info.server.BlockProtection;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -204,6 +205,9 @@ public class RepairStations implements Listener {
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   void onBreak(BlockBreakEvent e) {
+    if (e instanceof BlockProtection.CheckEvent) {
+      return;
+    }
     if (!enabled) {
       return;
     }

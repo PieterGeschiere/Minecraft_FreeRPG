@@ -260,6 +260,9 @@ public class Farming extends Skill {
         new BukkitRunnable() {
           @Override
           public void run() {
+            if (!block.isEmpty()) {
+              return; //Something else was placed here in the meantime
+            }
             block.setType(blockType);
             ((Ageable) block_data).setAge(randomAge);
             block.setBlockData(block_data);
@@ -275,6 +278,9 @@ public class Farming extends Skill {
         new BukkitRunnable() {
           @Override
           public void run() {
+            if (!block.isEmpty()) {
+              return; //Something else was placed here in the meantime
+            }
             block.setType(blockType);
             ((Cocoa) block_data).setAge(randomAge);
             block.setBlockData(block_data);
@@ -286,6 +292,9 @@ public class Farming extends Skill {
           new BukkitRunnable() {
             @Override
             public void run() {
+              if (!block.isEmpty()) {
+                return; //Something else was placed here in the meantime
+              }
               block.setType(blockType);
             }
           }.runTaskLater(plugin, 1);
@@ -371,9 +380,9 @@ public class Farming extends Skill {
     for (Block b : tallCropBlocks) {
       //Checks if any of the blocks weren't natural
       PlacedBlocksManager placedBlocksManager = new PlacedBlocksManager();
-      boolean natural = !placedBlocksManager.isBlockTracked(block);
+      boolean natural = !placedBlocksManager.isBlockTracked(b);
       if (!natural) {
-        placedBlocksManager.removeBlock(block);
+        placedBlocksManager.removeBlock(b);
       }
       if (natural) {
         totalNatural += 1;
@@ -389,7 +398,8 @@ public class Farming extends Skill {
     PerkEffects.tallCrops(p, tallCropBlocks);
     switch (block.getType()) {
       case CACTUS:
-        increaseStats.changeEXP(skillName, expMap.get("breakCactus"));
+        increaseStats.changeEXP(skillName, expMap.get("breakCactus") * totalNatural);
+        break;
       case SUGAR_CANE:
         increaseStats.changeEXP(skillName, expMap.get("breakSugarCane") * totalNatural);
         break;

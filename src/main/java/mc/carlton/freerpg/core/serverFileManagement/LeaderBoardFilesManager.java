@@ -92,8 +92,7 @@ public class LeaderBoardFilesManager {
     File[] allUsers = userdata.listFiles();
     HashSet<UUID> allPlayerUUIDs = new HashSet<>();
     for (File userFile : allUsers) {
-      UUID playerUUID = UUID.fromString(userFile.getName().substring(0, 36));
-      allPlayerUUIDs.add(playerUUID);
+      PlayerFilesManager.uuidOf(userFile).ifPresent(allPlayerUUIDs::add);
     }
     return allPlayerUUIDs;
   }
@@ -159,6 +158,9 @@ public class LeaderBoardFilesManager {
         leaderboardConfig.createSection(skillName);
       }
       for (File userFile : allUsers) { //First we must get the stats of all users and create an arraylist "leaderboard"
+        if (PlayerFilesManager.uuidOf(userFile).isEmpty()) {
+          continue; // not the file of a player
+        }
         Object[] outputOfPlayerDataLoad = loadPlayerDataFromFile(userFile);
         YamlConfiguration playerData = (YamlConfiguration) outputOfPlayerDataLoad[0];
         UUID playerUUID = (UUID) outputOfPlayerDataLoad[1];
@@ -275,9 +277,9 @@ public class LeaderBoardFilesManager {
 
   public Object[] loadPlayerDataFromFile(File userFile) {
     PlayerFilesManager playerFilesManager = new PlayerFilesManager();
-    UUID playerUUID = UUID.fromString(userFile.getName().substring(0, 36));
+    UUID playerUUID = PlayerFilesManager.uuidOf(userFile).orElseThrow();
     File f1 = playerFilesManager.getPlayerFile(playerUUID);
-    YamlConfiguration playerData = YamlConfiguration.loadConfiguration(f1);
+    YamlConfiguration playerData = SafeYaml.load(f1);
     return new Object[]{playerData, playerUUID};
   }
 

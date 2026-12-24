@@ -3,15 +3,17 @@ package mc.carlton.freerpg.core.serverFileManagement;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
-import java.util.HashSet;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import mc.carlton.freerpg.FreeRPG;
 import mc.carlton.freerpg.core.info.server.PlacedBlocksManager;
 import org.apache.logging.log4j.Level;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 
@@ -21,55 +23,47 @@ public class PlacedBlockFileManager {
 
 
   public void initializePlacedBlocks() {
-    PlacedBlocksManager placedBlocksManager = new PlacedBlocksManager();
-    HashSet<Location> blocks = placedBlocksManager.getBlocks();
-    File f = placedBlocksDat;
-    String path = f.getPath();
-    if (f.exists()) {
-      try (BufferedReader fileReader = new BufferedReader(new FileReader(path))) {
-        String line = fileReader.readLine();
-        while (line != null) {
-          PlacedBlockLine.Parsed parsed = PlacedBlockLine.parse(line).orElse(null);
-          if (parsed != null) {
-            World world = Bukkit.getWorld(parsed.world());
-            blocks.add(new Location(world, parsed.x(), parsed.y(), parsed.z()));
-          }
-          line = fileReader.readLine();
-        }
-        placedBlocksManager.setBlocksMap(blocks);
-      } catch (IOException error) {
-        FreeRPG.log(Level.ERROR, error.getMessage());
-      }
+    try {
+      new PlacedBlocksManager().setRecords(read(placedBlocksDat));
+    } catch (IOException error) {
+      FreeRPG.log(Level.ERROR, "[FreeRPG] Could not read the placed blocks: " + error.getMessage());
+      SafeYaml.preserve(placedBlocksDat); // the next save replaces the file
     }
   }
 
   public void writePlacedBlocks() {
-    synchronized (mc.carlton.freerpg.core.serverFileManagement.SaveLock.LOCK) {
-      writePlacedBlocksUnlocked();
+    try {
+      write(placedBlocksDat, new PlacedBlocksManager().getRecords());
+    } catch (IOException error) {
+      FreeRPG.log(Level.ERROR, "[FreeRPG] Could not save the placed blocks: " + error.getMessage());
     }
   }
 
-  private void writePlacedBlocksUnlocked() {
-    File f = placedBlocksDat;
-    PlacedBlocksManager placedBlocksManager = new PlacedBlocksManager();
-    HashSet<Location> blocks = placedBlocksManager.getBlocks();
-    String path = f.getPath();
-    if (f.exists()) {
-      try (BufferedWriter fileWriter = new BufferedWriter(new FileWriter(path, false))) {
-        for (Location location : blocks) {
-          if (!location.isWorldLoaded()) { //If a world is unloaded, location.getWorld() doesn't work. Will fix later
-            continue;
-          }
-          World world = location.getWorld();
-          if (world != null) {
-            fileWriter.write(PlacedBlockLine.format(world.getName(), location.getBlockX(),
-                location.getBlockY(), location.getBlockZ()));
-            fileWriter.write("\n");
-          }
-        }
-      } catch (IOException error) {
-        FreeRPG.log(Level.ERROR, error.getMessage());
+  static List<PlacedBlockLine.Parsed> read(File file) throws IOException {
+    List<PlacedBlockLine.Parsed> records = new ArrayList<>();
+    if (!file.exists()) {
+      return records;
+    }
+    try (BufferedReader reader = Files.newBufferedReader(file.toPath())) {
+      String line = reader.readLine();
+      while (line != null) {
+        PlacedBlockLine.parse(line).ifPresent(records::add);
+        line = reader.readLine();
       }
+    }
+    return records;
+  }
+
+  static void write(File file, Collection<PlacedBlockLine.Parsed> records) throws IOException {
+    synchronized (SaveLock.LOCK) {
+      File temp = new File(file.getPath() + ".tmp");
+      try (BufferedWriter writer = Files.newBufferedWriter(temp.toPath())) {
+        for (PlacedBlockLine.Parsed record : records) {
+          writer.write(PlacedBlockLine.format(record.world(), record.x(), record.y(), record.z()));
+          writer.write("\n");
+        }
+      }
+      Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
     }
   }
 

@@ -1,18 +1,21 @@
 package mc.carlton.freerpg.skills.perksAndAbilities;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
+import mc.carlton.freerpg.FreeRPG;
 import mc.carlton.freerpg.config.ConfigLoad;
 import mc.carlton.freerpg.core.info.player.PlayerStats;
+import mc.carlton.freerpg.core.serverFileManagement.SavedDropsStore;
 import mc.carlton.freerpg.skills.SkillRegistry;
 import mc.carlton.freerpg.utils.game.PerkEffects;
 import mc.carlton.freerpg.utils.globalVariables.EntityGroups;
 import mc.carlton.freerpg.utils.globalVariables.ItemGroups;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
@@ -23,7 +26,16 @@ import org.bukkit.potion.PotionEffectType;
 
 public class Global extends Skill {
 
-  private static Map<UUID, ArrayList<ItemStack>> playerSavedDrops = new HashMap<>();
+  private static SavedDropsStore savedDropsStore;
+
+  private static synchronized SavedDropsStore savedDrops() {
+    if (savedDropsStore == null) {
+      savedDropsStore = new SavedDropsStore(new File(
+          new File(FreeRPG.getPlugin(FreeRPG.class).getDataFolder(), "ServerData"),
+          "resurrectionItems.yml"));
+    }
+    return savedDropsStore;
+  }
 
   Random rand = new Random(); //Random class Import
 
@@ -202,7 +214,7 @@ public class Global extends Skill {
           }
         }
       }
-      playerSavedDrops.put(p.getUniqueId(), savedDrops);
+      savedDrops().add(p.getUniqueId(), savedDrops);
     }
   }
 
@@ -210,16 +222,25 @@ public class Global extends Skill {
     if (!runMethods) {
       return;
     }
-    Map<String, ArrayList<Number>> pStat = pStatClass.getPlayerData();
-    if ((int) pStat.get("global").get(8) > 0 && playerSavedDrops.containsKey(p.getUniqueId())) {
-      ArrayList<ItemStack> savedDrops = playerSavedDrops.get(p.getUniqueId());
-      for (ItemStack savedDrop : savedDrops) {
-        p.getInventory().addItem(savedDrop);
+    // Items that are kept were owed at the moment of death, so the perk is not checked again
+    List<ItemStack> leftovers = new ArrayList<>();
+    boolean returned = false;
+    for (Object item : savedDrops().take(p.getUniqueId())) {
+      if (item instanceof ItemStack stack) {
+        leftovers.addAll(p.getInventory().addItem(stack).values());
+        returned = true;
       }
-      if (!savedDrops.isEmpty()) {
-        PerkEffects.resurrection(p);
-      }
-      playerSavedDrops.remove(p.getUniqueId());
+    }
+    if (returned) {
+      PerkEffects.resurrection(p);
+    }
+    if (!leftovers.isEmpty()) {
+      // During the respawn event the player still stands where they died
+      Bukkit.getScheduler().runTask(plugin, () -> {
+        for (ItemStack stack : leftovers) {
+          p.getWorld().dropItemNaturally(p.getLocation(), stack);
+        }
+      });
     }
   }
 

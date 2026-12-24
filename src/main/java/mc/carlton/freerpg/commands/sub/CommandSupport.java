@@ -41,7 +41,8 @@ public final class CommandSupport {
 
   public static double getArgumentAsDouble(String arg) {
     try {
-      return Double.valueOf(arg);
+      double value = Double.parseDouble(arg);
+      return Double.isFinite(value) ? value : Double.MAX_VALUE; //"NaN" and "Infinity" do parse
     } catch (NumberFormatException e) {
       return Double.MAX_VALUE; //Sentinel meaning "could not convert"
     }

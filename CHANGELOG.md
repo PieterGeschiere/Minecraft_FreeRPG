@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Fixes
+- **Saved player data is safe**: a damaged player or weapon skill file no longer resets the player. The damaged
+  file is kept in a `backups` folder next to it and the last good copy is used. Files are written in one step.
+- **Menus** of the original skills are recognised by the menu itself and not by its title, so a renamed chest can
+  no longer buy perks. Perk limits and requirements are checked on every click, and items cannot be dragged in.
+- Mega Dig gives no experience or treasure for blocks placed by players.
+- Placed blocks are remembered for worlds that load later or are unloaded for a while.
+- Regrowing crops no longer replace a block that was placed there in the meantime.
+- Tall crops check every block for being placed by a player, and a cactus gives only cactus experience.
+- Shearing sheep counts for quests again.
+- Play time is kept when a player rejoins quickly.
+- Recalculating levels after a change of the experience curve no longer resets disabled skills.
+- Mega Dig, Timber, Vein Miner, Leaf Blower and lighting TNT now respect every protection plugin that listens to
+  block breaking, not only WorldGuard.
+- Items kept by Better Resurrection survive a restart, and items that do not fit are dropped.
+- Vein Miner no longer counts the experience of the first ore twice.
+- A `config.yml`, `advancedConfig.yml` or `languages.yml` with a syntax error is kept in `backups` and reported.
+- Refunding a skill tree by command needs the same global perk as the button in the menu.
+- `/frpg confirmGUI global` no longer refunds Digging, files with other names in `PlayerDatabase` are ignored,
+  and admin commands reject `NaN` and can no longer set an amount below zero.
+
 ### Moonfall (new dimension)
 - **Moonfall**: a night dimension of floating islands, entered only through a portal: a frame of crying
   obsidian (same size rules as a Nether portal) lit with flint and steel or a fire charge. Settings are in

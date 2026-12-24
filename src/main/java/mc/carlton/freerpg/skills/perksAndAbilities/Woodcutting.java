@@ -12,6 +12,7 @@ import mc.carlton.freerpg.core.info.player.AbilityTimers;
 import mc.carlton.freerpg.core.info.player.AbilityTracker;
 import mc.carlton.freerpg.core.info.player.ChangeStats;
 import mc.carlton.freerpg.core.info.player.PlayerStats;
+import mc.carlton.freerpg.core.info.server.BlockProtection;
 import mc.carlton.freerpg.core.info.server.PlacedBlocksManager;
 import mc.carlton.freerpg.core.info.server.WorldGuardChecks;
 import mc.carlton.freerpg.utils.game.ActionBarMessages;
@@ -190,20 +191,21 @@ public class Woodcutting extends Skill {
     int timber_plus = (int) pStat.get(skillName).get(11);
     int able_axe = (int) pStat.get(skillName).get(13);
     getTimberLogs(initialBlock, initialBlock.getX(), initialBlock.getY(), initialBlock.getZ());
-    int numLogs = timberLogs.size();
     ConfigLoad configLoad = new ConfigLoad();
     ArrayList<Integer> timberLimits = configLoad.getTimberBreakLimits();
     if (timber_plus < 1) {
-      if (numLogs > timberLimits.get(0)) {
+      if (timberLogs.size() > timberLimits.get(0)) {
         actionMessage.sendMessage(ChatColor.RED + lang.getString("treeTooBig0"));
         return;
       }
     } else {
-      if (numLogs > timberLimits.get(1)) {
+      if (timberLogs.size() > timberLimits.get(1)) {
         actionMessage.sendMessage(ChatColor.RED + lang.getString("treeTooBig1"));
         return;
       }
     }
+    timberLogs.removeIf(b -> !BlockProtection.canBreak(p, b));
+    int numLogs = timberLogs.size();
     damageTool(numLogs, configLoad.getDurabilityModifiers().get("timber"));
     PerkEffects.timber(p, timberLogs);
     for (Block block : timberLogs) {
@@ -492,6 +494,7 @@ public class Woodcutting extends Skill {
     }
     getTreeLeaves(initialBlock, initialBlock.getX(), initialBlock.getY(), initialBlock.getZ(),
         initialBlock.getType()); //Get Leaves in tree leaf chunk
+    treeLeaves.removeIf(b -> !BlockProtection.canBreak(p, b));
     int numLeaves = treeLeaves.size();
     World world = initialBlock.getWorld();
     ConfigLoad configLoad = new ConfigLoad();

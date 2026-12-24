@@ -1,6 +1,7 @@
 package mc.carlton.freerpg.dimension;
 
 import java.util.HashMap;
+import mc.carlton.freerpg.core.info.server.BlockProtection;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -108,6 +109,9 @@ public final class MoonfallGameplay implements Listener {
   /** Resin and quest progress come from natural blocks: blocks a player placed pay nothing. */
   @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
   void onBreak(BlockBreakEvent e) {
+    if (e instanceof BlockProtection.CheckEvent) {
+      return;
+    }
     Block block = e.getBlock();
     if (!MoonfallManager.isMoonfall(block.getWorld())
         || e.getPlayer().getGameMode() == org.bukkit.GameMode.CREATIVE

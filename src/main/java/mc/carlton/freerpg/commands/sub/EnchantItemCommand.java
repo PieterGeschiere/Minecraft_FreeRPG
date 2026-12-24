@@ -29,7 +29,7 @@ public class EnchantItemCommand implements SubCommand {
     }
     Player p = (Player) sender;
     int level = CommandSupport.getArgumentAsInteger(args[1]);
-    if (level == Integer.MAX_VALUE) {
+    if (level == Integer.MAX_VALUE || level < 0) {
       commandHelper.sendImproperArgumentsMessage();
       return true; //Improper input
     }

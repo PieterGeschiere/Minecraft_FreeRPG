@@ -22,7 +22,8 @@ public final class LevelCurve {
     int exp = 0;
     if (level > linearStartLevel) {
       int exponentialMaxExp = expFromLevel(linearStartLevel);
-      exp = exponentialMaxExp + linearExp * (level - linearStartLevel);
+      exp = (int) Math.min(exponentialMaxExp + (long) linearExp * (level - linearStartLevel),
+          Integer.MAX_VALUE);
     } else {
       exp = (int) Math.floor(
           referenceExp * ((Math.pow(base, level) - 1) / (Math.pow(base, referenceLevel) - 1)));
@@ -46,7 +47,8 @@ public final class LevelCurve {
   /** The log formula can land one level low on an exact threshold; settle it against the real thresholds. */
   private int settleLevel(int level, int exp) {
     int result = Math.max(0, level);
-    while (expFromLevel(result + 1) <= exp) {
+    // At the largest possible exp the thresholds stop growing, and so must the level
+    while (expFromLevel(result + 1) <= exp && expFromLevel(result + 1) > expFromLevel(result)) {
       result++;
     }
     while (result > 0 && expFromLevel(result) > exp) {

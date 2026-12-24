@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import mc.carlton.freerpg.config.ConfigLoad;
+import mc.carlton.freerpg.core.info.server.BlockProtection;
 import mc.carlton.freerpg.core.info.server.MinecraftVersion;
 import mc.carlton.freerpg.core.info.server.PlacedBlocksManager;
 import mc.carlton.freerpg.core.info.server.WorldGuardChecks;
@@ -136,6 +137,9 @@ public class Mining extends Skill {
       return;
     }
     WorldGuardChecks BuildingCheck = new WorldGuardChecks();
+    if (!BlockProtection.canBreak(p, blockLit)) {
+      return;
+    }
     Map<String, ArrayList<Number>> pStat = pStatClass.getPlayerData();
     blockLit.setType(Material.AIR);
     World world = p.getWorld();
@@ -450,7 +454,9 @@ public class Mining extends Skill {
     veinOres.add(initialBlock);
     getVeinOres(initialBlock, initialBlock.getX(), initialBlock.getY(), initialBlock.getZ(),
         initialBlock.getType(), maxBreakSize); //Get Ores in Vein
+    veinOres.removeIf(b -> !b.equals(initialBlock) && !BlockProtection.canBreak(p, b));
     int numOres = veinOres.size();
+    int extraOres = 0; //Natural ores besides the first, which already gave its exp when it broke
     int doubleDropsLevel = (int) pStat.get(skillName).get(5);
     double chance = 0.0005 * doubleDropsLevel;
 
@@ -467,6 +473,8 @@ public class Mining extends Skill {
       if (!natural) {
         placedBlocksManager.removeBlock(block);
         numOres -= 1;
+      } else if (!block.equals(initialBlock)) {
+        extraOres += 1;
       }
       //Flame Pick Conditional
       didRun = smeltingClass.flamePick(block, world, blockType, false);
@@ -493,7 +501,7 @@ public class Mining extends Skill {
       increaseStats.changeEXP(skillName,
           numOres * smeltingClass.getEXP(itemGroups.getSmeltableItemsMap().get(blockType)));
     }
-    increaseStats.changeEXP(skillName, getEXP(blockType) * numOres);
+    increaseStats.changeEXP(skillName, getEXP(blockType) * extraOres);
   }
 
   public int getEXP(Material brokenOre) {

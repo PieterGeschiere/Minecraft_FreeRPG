@@ -1,5 +1,6 @@
 package mc.carlton.freerpg.worldevents;
 
+import mc.carlton.freerpg.core.info.server.BlockProtection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -47,6 +48,9 @@ public final class BonusDropListener implements Listener {
 
   @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
   void onBreak(BlockBreakEvent e) {
+    if (e instanceof BlockProtection.CheckEvent) {
+      return;
+    }
     Player p = e.getPlayer();
     if (p.getGameMode() != GameMode.SURVIVAL && p.getGameMode() != GameMode.ADVENTURE) {
       return;

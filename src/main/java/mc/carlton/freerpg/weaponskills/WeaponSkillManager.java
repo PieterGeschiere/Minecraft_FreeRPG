@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import mc.carlton.freerpg.FreeRPG;
 import mc.carlton.freerpg.config.ConfigLoad;
 import mc.carlton.freerpg.core.info.player.ChangeStats;
+import mc.carlton.freerpg.core.serverFileManagement.SafeYaml;
 import mc.carlton.freerpg.core.info.player.Leaderboards;
 import mc.carlton.freerpg.core.info.player.PlayerStats;
 import mc.carlton.freerpg.utils.game.ActionBarMessages;
@@ -68,7 +69,7 @@ public final class WeaponSkillManager {
   private static Map<WeaponSkill, WeaponSkillData> load(Player p) {
     Map<WeaponSkill, WeaponSkillData> skills = new EnumMap<>(WeaponSkill.class);
     File file = fileOf(p.getUniqueId());
-    YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+    YamlConfiguration yaml = SafeYaml.load(file);
     ChangeStats changeStats = new ChangeStats(p);
     for (WeaponSkill skill : WeaponSkill.values()) {
       WeaponSkillData data = new WeaponSkillData();
@@ -124,7 +125,7 @@ public final class WeaponSkillManager {
     if (online != null) {
       yaml.set("name", online.getName());
     } else if (fileOf(uuid).exists()) {
-      yaml.set("name", YamlConfiguration.loadConfiguration(fileOf(uuid)).getString("name"));
+      yaml.set("name", SafeYaml.load(fileOf(uuid)).getString("name"));
     }
     for (Map.Entry<WeaponSkill, WeaponSkillData> entry : skills.entrySet()) {
       yaml.set(entry.getKey().getId() + ".experience", entry.getValue().getExperience());
@@ -141,7 +142,7 @@ public final class WeaponSkillManager {
           entry.getValue().getAbilityCooldownUntil());
     }
     try {
-      yaml.save(fileOf(uuid));
+      SafeYaml.save(yaml, fileOf(uuid));
     } catch (IOException e) {
       FreeRPG.log(Level.ERROR, "Could not save weapon skills of " + uuid + ": " + e.getMessage());
     }

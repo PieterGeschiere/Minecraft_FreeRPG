@@ -1,6 +1,9 @@
 package mc.carlton.freerpg.events.misc;
 
+import java.util.Set;
 import mc.carlton.freerpg.config.ConfigLoad;
+import mc.carlton.freerpg.quests.QuestType;
+import mc.carlton.freerpg.quests.Quests;
 import mc.carlton.freerpg.skills.perksAndAbilities.Farming;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
@@ -32,6 +35,9 @@ public class PlayerShear implements Listener {
     //Farming
     Farming farmingClass = new Farming(p);
     farmingClass.shearSheep(entity, world);
-
+    if (entity.getType().equals(EntityType.SHEEP)) {
+      //The event is cancelled above, so the quest listener does not see it
+      Quests.record(p, QuestType.SHEAR_SHEEP, Set.of("ANY"), 1);
+    }
   }
 }

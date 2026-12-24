@@ -133,6 +133,11 @@ public class PlayerStats {
     return playTime_string;
   }
 
+  /** Adds the session that just ended to the play time, so a quick rejoin starts from there. */
+  public void endSession() {
+    addPlayerTimes(Instant.now().getEpochSecond(), getNewPlayTime());
+  }
+
   public long getNewPlayTime() {
     long loginTime = getPlayerLoginTime();
     long playTime = getPlayerPlayTime();
