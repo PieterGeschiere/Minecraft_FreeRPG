@@ -21,9 +21,15 @@ portal:
 
 # Where the plugin builds the landing platform (with the return portal) in Moonfall.
 landing:
+  # A new landing shrine is built on open, walkable land at most 40 blocks from x and z, so players do not
+  # arrive inside a mountain or on an island they cannot leave. With false it is built exactly here.
+  # A shrine that already exists stays; /frpg moonfall landing find moves the arrival to better land.
+  findLand: true
   x: 0
   y: 100
   z: 0
+  # Nobody can break or place blocks on the landing island (admins in creative mode can).
+  protect: true
 
 entry:
   cooldownSeconds: 60
@@ -150,6 +156,9 @@ items:
   # Moonfall adds no custom items: these are the vanilla items used as shard and resin.
   shard: ECHO_SHARD
   resin: RESIN_CLUMP
+  # Right-click resin in the air to be pointed at the nearest known arena you have not visited yet.
+  # It costs this much resin each time (0 = off).
+  resinCompassCost: 6
 
 drops:
   shard:
@@ -165,7 +174,10 @@ boss:
   health: 300.0
   healthPerExtraPlayer: 0.5
   scale: 1.5
+  # Used for new arenas. Arenas that already exist keep their altar, and it keeps working.
   altarBlock: CRYING_OBSIDIAN
+  # The altar of an arena cannot be broken (the rest of the arena can).
+  protectAltar: true
   altarShards: 5
   # The altar is dead for the whole server this long after a kill.
   respawnMinutes: 30
@@ -173,6 +185,19 @@ boss:
   rewardCooldownMinutes: 60
   minDamageShare: 0.05
   addsPerPhase: 3
+  # The boss goes back to the altar when it gets further away than this many blocks.
+  leash: 28
+  # How long the ring warns players before the shockwave hits (20 ticks = 1 second).
+  shockwaveWarningTicks: 30
+  # Sneak while clicking the altar, with this much resin in your inventory as well, for a harder
+  # Moonwarden with better rewards. resin: 0 switches it off.
+  empowered:
+    resin: 16
+    healthMultiplier: 1.6
+    damageMultiplier: 1.3
+    extraAdds: 1
+    # Multiplies shards, resin, exp, skill exp, tokens and books
+    rewardMultiplier: 2
   rewards:
     shards: 4
     resin: 3
@@ -184,11 +209,42 @@ boss:
     # Award a high-tier enchanted book to each eligible fighter
     enchantedBook: true
 
+goals:
+  # Each goal pays once per player. See /frpg moonfall progress and /frpg moonfall top.
+  enabled: true
+  firstEntry:
+    exp: 100
+    globalTokens: 0
+  firstKill:
+    exp: 0
+    globalTokens: 1
+  allBiomes:
+    exp: 1000
+    globalTokens: 2
+
 structures:
   # Boss arenas (Moon Arena) are placed by the plugin in open Moonfall biomes when a chunk is created.
   # Right-click an Echo Shard in the air inside Moonfall to sense the nearest discovered arena.
   enabled: true
-  chancePerChunk: 0.03
+  # Most tries are given up because the land is too rough for an arena, so this is not the real number.
+  chancePerChunk: 0.06
+  # Small ruins with a loot chest, in the biomes that have no arenas.
+  ruinChancePerChunk: 0.02
+  # A ruin chest gets this many different items from the list. Each line is "weight min max".
+  # SHARD and RESIN are the items set above, BOOK is a rare enchanted book.
+  ruinLootRolls: 5
+  ruinLoot:
+    SHARD: "10 1 2"
+    RESIN: "14 2 5"
+    IRON_INGOT: "14 2 6"
+    GOLD_INGOT: "10 2 5"
+    AMETHYST_SHARD: "12 3 8"
+    BREAD: "10 2 5"
+    ARROW: "10 8 24"
+    EXPERIENCE_BOTTLE: "8 2 6"
+    GOLDEN_APPLE: "4 1 1"
+    DIAMOND: "4 1 2"
+    BOOK: "3 1 1"
   landingExclusionChunks: 3
   # A structure file named moonArena.nbt in plugins/FreeRPG/moonfall-structures replaces the generated
   # boss arena. Make one with /frpg moonfall structure export moonArena, edit it in creative mode

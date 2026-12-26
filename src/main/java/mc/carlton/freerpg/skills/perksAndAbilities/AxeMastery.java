@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Random;
 import mc.carlton.freerpg.config.ConfigLoad;
 import mc.carlton.freerpg.utils.game.ExpFarmTracker;
+import mc.carlton.freerpg.utils.game.ExtraDamage;
 import mc.carlton.freerpg.utils.game.PerkEffects;
 import mc.carlton.freerpg.utils.globalVariables.EntityGroups;
 import mc.carlton.freerpg.utils.globalVariables.ItemGroups;
@@ -20,10 +21,15 @@ import org.bukkit.attribute.Attributable;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.damage.DamageType;
+import org.bukkit.entity.Animals;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Tameable;
+import org.bukkit.event.entity.EntityCombustByEntityEvent;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -135,13 +141,10 @@ public class AxeMastery extends Skill {
       Block blockAboveGround = location.getBlock().getRelative(BlockFace.DOWN).getRelative(0, 1, 0);
       Collection<Entity> entities = world.getNearbyEntities(location, radius, 2, radius);
       for (Entity mob : entities) {
-        if (mob instanceof LivingEntity) {
-          if (mob instanceof Player) {
-            if (((Player) mob).getDisplayName().equalsIgnoreCase(p.getDisplayName())) {
-              continue;
-            }
+        if (mob instanceof LivingEntity living && canSlam(living)) {
+          if (!ExtraDamage.hit(living, finalDamage * 0.25, p)) {
+            continue; //Protected: party member, no-PvP region, ...
           }
-          ((LivingEntity) mob).damage(finalDamage * 0.25);
           increaseStats.changeEXP(skillName, (int) Math.round(
               finalDamage * 0.25 * expMap.get("greaterAxeAEO_EXPperDamagePointDone")));
         }
@@ -167,6 +170,20 @@ public class AxeMastery extends Skill {
 
     }
 
+  }
+
+  /** Who the area damage may reach at all; protection plugins decide on the rest. */
+  private boolean canSlam(LivingEntity target) {
+    if (target.equals(p) || target instanceof ArmorStand) {
+      return false;
+    }
+    if (target instanceof Tameable pet && pet.isTamed() && p.equals(pet.getOwner())) {
+      return false;
+    }
+    if (target instanceof Player) {
+      return new ConfigLoad().isAllowPvP();
+    }
+    return !(target instanceof Animals) || new ConfigLoad().isAllowHurtAnimals();
   }
 
   public boolean[] buffCheckerStrength(int buffLevel, int duration) {
@@ -211,7 +228,7 @@ public class AxeMastery extends Skill {
     Map<String, ArrayList<Number>> pStat = pStatClass.getPlayerData();
     int revitalizedLevel = (int) pStat.get(skillName).get(9);
     if (revitalizedLevel * 0.01 > rand.nextDouble()) {
-      double maxHP = ((Attributable) p).getAttribute(Attribute.MAX_HEALTH).getBaseValue();
+      double maxHP = ((Attributable) p).getAttribute(Attribute.MAX_HEALTH).getValue();
       p.setHealth(maxHP);
       PerkEffects.revitalized(p);
       increaseStats.changeEXP(skillName, expMap.get("revitalizedActivateEXP"));
@@ -252,11 +269,33 @@ public class AxeMastery extends Skill {
       }
       int holyAxeLevel = (int) pStat.get(skillName).get(8);
       if (holyAxeLevel * 0.02 > rand.nextDouble()) {
-        world.strikeLightning(entity.getLocation());
+        //Only the look of lightning: a real strike sets blocks on fire and hits bystanders
+        world.strikeLightningEffect(entity.getLocation());
+        burnTarget((LivingEntity) entity);
         PerkEffects.holyAxe(entity);
         increaseStats.changeEXP(skillName, expMap.get("holyAxeActivateEXP"));
       }
     }
+  }
+
+  /** What a lightning bolt does to the entity it strikes: 5 damage and 8 seconds of fire. */
+  private void burnTarget(LivingEntity target) {
+    new BukkitRunnable() {
+      @Override
+      public void run() {
+        if (!p.isOnline() || !target.isValid() || target.isDead()) {
+          return;
+        }
+        if (!ExtraDamage.hit(target, 5, p, DamageType.LIGHTNING_BOLT) || target.isDead()) {
+          return;
+        }
+        EntityCombustByEntityEvent fire = new EntityCombustByEntityEvent(p, target, 8f);
+        Bukkit.getPluginManager().callEvent(fire);
+        if (!fire.isCancelled()) {
+          target.setFireTicks(Math.max(target.getFireTicks(), Math.round(fire.getDuration() * 20)));
+        }
+      }
+    }.runTaskLater(plugin, 1);
   }
 
   public void giveHitEXP(double finalDamage, Entity entity) {

@@ -39,6 +39,8 @@ public class WeaponSkills implements Listener {
     WeaponSkillTreeMenu.register(new SpearTreeInfo());
     WeaponSkillTreeMenu.register(new BowTreeInfo());
     WeaponSkillTreeMenu.register(new CrossbowTreeInfo());
+    Bukkit.getScheduler().runTaskTimerAsynchronously(plugin,
+        () -> WeaponSkillBoard.refresh(WeaponSkillManager.getFolder()), 1L, SAVE_INTERVAL_TICKS);
     Bukkit.getScheduler().runTaskTimer(plugin, WeaponSkillManager::saveAll, SAVE_INTERVAL_TICKS,
         SAVE_INTERVAL_TICKS);
   }

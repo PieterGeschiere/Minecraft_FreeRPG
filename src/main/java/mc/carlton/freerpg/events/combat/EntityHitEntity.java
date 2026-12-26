@@ -14,6 +14,7 @@ import mc.carlton.freerpg.skills.perksAndAbilities.AxeMastery;
 import mc.carlton.freerpg.skills.perksAndAbilities.BeastMastery;
 import mc.carlton.freerpg.skills.perksAndAbilities.Defense;
 import mc.carlton.freerpg.skills.perksAndAbilities.Swordsmanship;
+import mc.carlton.freerpg.utils.game.ExtraDamage;
 import mc.carlton.freerpg.utils.globalVariables.ItemGroups;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
@@ -40,9 +41,10 @@ public class EntityHitEntity implements Listener {
 
   @EventHandler(priority = EventPriority.HIGHEST)
   void onEntityHit(EntityDamageByEntityEvent e) {
-    Random rand = new Random();
-    Plugin plugin = FreeRPG.getPlugin(FreeRPG.class);
-
+    if (ExtraDamage.isActive()) { //Bonus damage of a perk, not a new hit
+      ExtraDamage.report(e.isCancelled());
+      return;
+    }
     if (e.isCancelled()) {
       return;
     }
@@ -85,6 +87,47 @@ public class EntityHitEntity implements Listener {
       }
     }
 
+    if (e.getDamager() instanceof Player attacker && attacker.getGameMode() == GameMode.CREATIVE) {
+      return;
+    }
+
+    attackerPerks(e);
+
+    //Getting hit (defense)
+    if (e.getEntity() instanceof Player) {
+      Player p = (Player) e.getEntity();
+      if (e.getDamage() != 0 && !e.getCause().equals(EntityDamageEvent.DamageCause.HOT_FLOOR) &&
+          !e.getCause().equals(EntityDamageEvent.DamageCause.STARVATION) &&
+          !e.getCause().equals(EntityDamageEvent.DamageCause.VOID) &&
+          !e.getCause().equals(EntityDamageEvent.DamageCause.SUFFOCATION) &&
+          !e.getCause().equals(EntityDamageEvent.DamageCause.CUSTOM) &&
+          !e.getCause().equals(EntityDamageEvent.DamageCause.CONTACT)
+      ) {
+        Agility agilityClass = new Agility(p);
+        boolean dodge = agilityClass.dodge(e.getFinalDamage());
+        if (dodge) {
+          e.setCancelled(true);
+          return; //Nothing was hit, so there is nothing to defend against
+        }
+
+        Defense defenseClass = new Defense(p);
+        double multiplier = defenseClass.hardBody();
+        e.setDamage(e.getDamage() * multiplier);
+        defenseClass.reactions(e.getFinalDamage());
+        defenseClass.giveHitEXP(e.getDamage(), e.getDamager());
+      }
+    }
+
+  }
+
+  /**
+   * The perks of whoever deals the damage. In its own method, so that a skill that is turned off
+   * for the attacker does not also turn off the defense of the player who is hit.
+   */
+  private void attackerPerks(EntityDamageByEntityEvent e) {
+    Random rand = new Random();
+    Plugin plugin = FreeRPG.getPlugin(FreeRPG.class);
+
     if (e.getDamager() instanceof Player) {
       ItemGroups itemGroups = new ItemGroups();
       List<Material> shovels = itemGroups.getShovels();
@@ -92,9 +135,6 @@ public class EntityHitEntity implements Listener {
       List<Material> axes = itemGroups.getAxes();
 
       Player p = (Player) e.getDamager();
-      if (p.getGameMode() == GameMode.CREATIVE) {
-        return;
-      }
       PlayerStats pStatClass = new PlayerStats(p);
       Map<String, ArrayList<Number>> pStat = pStatClass.getPlayerData();
       AbilityTracker abilities = new AbilityTracker(p);
@@ -245,30 +285,5 @@ public class EntityHitEntity implements Listener {
         }
       }
     }
-
-    //Getting hit (defense)
-    if (e.getEntity() instanceof Player) {
-      Player p = (Player) e.getEntity();
-      if (e.getDamage() != 0 && !e.getCause().equals(EntityDamageEvent.DamageCause.HOT_FLOOR) &&
-          !e.getCause().equals(EntityDamageEvent.DamageCause.STARVATION) &&
-          !e.getCause().equals(EntityDamageEvent.DamageCause.VOID) &&
-          !e.getCause().equals(EntityDamageEvent.DamageCause.SUFFOCATION) &&
-          !e.getCause().equals(EntityDamageEvent.DamageCause.CUSTOM) &&
-          !e.getCause().equals(EntityDamageEvent.DamageCause.CONTACT)
-      ) {
-        Agility agilityClass = new Agility(p);
-        boolean dodge = agilityClass.dodge(e.getFinalDamage());
-        if (dodge) {
-          e.setCancelled(true);
-        }
-
-        Defense defenseClass = new Defense(p);
-        double multiplier = defenseClass.hardBody();
-        e.setDamage(e.getDamage() * multiplier);
-        defenseClass.reactions(e.getFinalDamage());
-        defenseClass.giveHitEXP(e.getDamage(), e.getDamager());
-      }
-    }
-
   }
 }

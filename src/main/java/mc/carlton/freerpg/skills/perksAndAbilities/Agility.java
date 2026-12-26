@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
+import java.util.UUID;
 import mc.carlton.freerpg.FreeRPG;
 import mc.carlton.freerpg.config.ConfigLoad;
 import mc.carlton.freerpg.utils.game.PerkEffects;
@@ -18,11 +19,17 @@ import org.bukkit.scheduler.BukkitRunnable;
 public class Agility extends Skill {
 
   static Map<Player, Integer> gracefulFeetMap = new HashMap<>();
-  static Map<Player, Long> playerSprintMap = new HashMap<>();
+  /** When each sprinting player started. Cleared on logout: offline time is not sprinting. */
+  static final Map<UUID, Long> playerSprintMap = new HashMap<>();
   Random rand = new Random(); //Random class Import
   private String skillName = "agility";
   private boolean runMethods;
 
+
+  /** Forgets a running sprint, so that it is never paid out in a later session. */
+  public static void forget(UUID uuid) {
+    playerSprintMap.remove(uuid);
+  }
 
   public Agility(Player p) {
     super(p);
@@ -134,19 +141,19 @@ public class Agility extends Skill {
       return;
     }
     if (beginSprint) {
-      playerSprintMap.put(p, (new java.util.Date()).getTime());
-    } else if (!playerSprintMap.containsKey(p)) { //Somehow never began sprinting
-      return;
+      playerSprintMap.put(p.getUniqueId(), System.currentTimeMillis());
     } else {
+      Long oldTime = playerSprintMap.remove(p.getUniqueId());
+      if (oldTime == null) { //Somehow never began sprinting
+        return;
+      }
       try {
         if (p.isFlying()) {
           return;
         }
         ConfigLoad configLoad = new ConfigLoad();
         double timeThreshold = configLoad.getAgilityMinSprintTimeForExperience();
-        long oldTime = playerSprintMap.get(p);
-        playerSprintMap.remove(p);
-        long newTime = (new java.util.Date()).getTime();
+        long newTime = System.currentTimeMillis();
         long timeSprint = newTime - oldTime;
         double timeSprintInSeconds = (timeSprint / 1000.0);
         if (timeSprintInSeconds >= timeThreshold) {

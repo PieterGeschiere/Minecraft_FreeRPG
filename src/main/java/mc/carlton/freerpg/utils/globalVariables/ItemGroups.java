@@ -1136,7 +1136,7 @@ public class ItemGroups {
   }
 
   public Map<Enchantment, Integer> getEnchantmentLevelMap() {
-    return enchantmentLevelMap;
+    return new HashMap<>(enchantmentLevelMap); //A copy: callers may remove enchantments from it
   }
 
   public List<Material> getCrops() {

@@ -45,7 +45,7 @@ public final class WeaponSkillRules {
 
   /** Whether a hit on the target counts for the skill (exp, bonuses and effects). */
   public static boolean canHit(Player p, WeaponSkill skill, LivingEntity target) {
-    if (!WeaponSkillConfig.isEnabled()
+    if (mc.carlton.freerpg.utils.game.ExtraDamage.isActive() || !WeaponSkillConfig.isEnabled()
         || !WeaponSkillConfig.getBoolean(skill.getConfigKey() + ".skillAllowed", true)
         || p.getGameMode() == GameMode.CREATIVE || target.isInvulnerable()) {
       return false;

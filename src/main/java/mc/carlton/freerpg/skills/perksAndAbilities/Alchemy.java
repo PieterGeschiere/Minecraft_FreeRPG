@@ -48,15 +48,15 @@ public class Alchemy extends Skill {
     //int speedBrewingLevel = (int) pStatClass.getPlayerData().get(skillName).get(7);
     int time = 400;
     BrewingStand stand = inventory.getHolder();
+    if (stand == null || stand.getFuelLevel() == 0) {
+      return; //Before it counts as brewing, or the stand would stay blocked
+    }
     World world = stand.getWorld();
     ItemStack[] originalContents = {inventory.getItem(0), inventory.getItem(1),
         inventory.getItem(2), inventory.getItem(3), inventory.getItem(4)};
     counter.put(inventory, time);
     failSafe.put(inventory, time + 2);
     stand.setBrewingTime(time);
-    if (stand.getFuelLevel() == 0) {
-      return;
-    }
     stand.update();
     new BukkitRunnable() {
       @Override
@@ -66,6 +66,7 @@ public class Alchemy extends Skill {
           failSafe.remove(inventory);
           counter.remove(inventory);
           cancel();
+          return;
         }
         int timer = counter.get(inventory);
 
@@ -188,15 +189,15 @@ public class Alchemy extends Skill {
     //int speedBrewingLevel = (int) pStatClass.getPlayerData().get(skillName).get(7);
     int time = 400; //(int) Math.round((1 - speedBrewingLevel * 0.15) * 400);
     BrewingStand stand = inventory.getHolder();
+    if (stand == null || stand.getFuelLevel() == 0) {
+      return; //Before it counts as brewing, or the stand would stay blocked
+    }
     World world = stand.getWorld();
     ItemStack[] originalContents = {inventory.getItem(0), inventory.getItem(1),
         inventory.getItem(2), inventory.getItem(3), inventory.getItem(4)};
     counter.put(inventory, time);
     failSafe.put(inventory, time + 2);
     stand.setBrewingTime(time);
-    if (stand.getFuelLevel() == 0) {
-      return;
-    }
     stand.update();
     double finalDurationMultiplier = durationMultiplier;
     int finalPotency = potency;
@@ -208,6 +209,7 @@ public class Alchemy extends Skill {
           failSafe.remove(inventory);
           counter.remove(inventory);
           cancel();
+          return;
         }
         int timer = counter.get(inventory);
 
@@ -627,7 +629,7 @@ public class Alchemy extends Skill {
       case DRAGON_BREATH:
         expToGive = expMap.get("brewLingeringPotion");
         break;
-      case GLOWSTONE:
+      case GLOWSTONE_DUST:
         expToGive = expMap.get("upgradePotion");
         break;
       case REDSTONE:

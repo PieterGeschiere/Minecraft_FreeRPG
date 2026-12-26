@@ -1,5 +1,7 @@
 package mc.carlton.freerpg.dimension;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 import java.util.function.Supplier;
 import mc.carlton.freerpg.dimension.Blueprint.Dir;
@@ -16,8 +18,6 @@ public final class StructureBlueprints {
   /** Maximum horizontal reach from the centre (31x31 total footprint). */
   public static final int MAX_RADIUS = 15;
 
-  private static final Material LANTERN = Material.SOUL_LANTERN;
-
   /** Eight symmetric octagonal pillar centres at exact distance 13 from (0, 0) (5-12-13). */
   private static final int[][] PILLARS = {
       {12, 5}, {5, 12}, {-5, 12}, {-12, 5},
@@ -25,21 +25,6 @@ public final class StructureBlueprints {
   };
 
   private StructureBlueprints() {
-  }
-
-  /** Weathered blackstone brick for walls, walkways and rims. */
-  private static Supplier<Material> dark(Random r) {
-    return () -> {
-      double d = r.nextDouble();
-      return d < 0.16 ? Material.CRACKED_POLISHED_BLACKSTONE_BRICKS
-          : d < 0.24 ? Material.BLACKSTONE
-          : Material.POLISHED_BLACKSTONE_BRICKS;
-    };
-  }
-
-  /** Weathered deepslate tiles for alternating combat floor sectors. */
-  private static Supplier<Material> tiles(Random r) {
-    return () -> r.nextDouble() < 0.18 ? Material.CRACKED_DEEPSLATE_TILES : Material.DEEPSLATE_TILES;
   }
 
   private static Supplier<Material> of(Material m) {
@@ -53,12 +38,16 @@ public final class StructureBlueprints {
    * and eight sculpted octagonal pillars linked by weathered overhead arches.
    */
   public static Blueprint moonArena(Random r) {
+    return moonArena(r, ArenaStyle.SHATTERED);
+  }
+
+  static Blueprint moonArena(Random r, ArenaStyle style) {
     Blueprint b = new Blueprint();
-    Supplier<Material> stone = dark(r);
-    Supplier<Material> tile = tiles(r);
+    Supplier<Material> stone = style.bricks(r);
+    Supplier<Material> tile = style.tiles(r);
 
     // ---------------------------------------------------------------- sub-floor & fighting floor
-    b.disc(0, 0, -2, 14.6, of(Material.DEEPSLATE));
+    b.disc(0, 0, -2, 14.6, of(style.foundation));
     b.disc(0, 0, -1, 14.6, stone);
 
     for (int x = -15; x <= 15; x++) {
@@ -69,17 +58,17 @@ public final class StructureBlueprints {
           Material m;
           if (d > 10.3) {
             m = (Math.abs(x) + Math.abs(z)) % 2 == 0
-                ? Material.CHISELED_POLISHED_BLACKSTONE : Material.POLISHED_BLACKSTONE;
+                ? style.chiseled : style.polished;
           } else if (d > 3.5 && d <= 4.35) {
             m = (Math.abs(x) + Math.abs(z)) % 3 == 0
-                ? Material.CALCITE : Material.GILDED_BLACKSTONE;
+                ? style.trim : Material.GILDED_BLACKSTONE;
           } else if (x == 0 || z == 0) {
             m = Math.max(Math.abs(x), Math.abs(z)) % 2 == 0
-                ? Material.CALCITE : Material.POLISHED_DEEPSLATE;
+                ? style.trim : style.polished;
           } else if (Math.abs(x) == 1 || Math.abs(z) == 1) {
-            m = Material.POLISHED_BLACKSTONE;
+            m = style.polished;
           } else if (Math.abs(x) == Math.abs(z)) {
-            m = Math.abs(x) % 3 == 0 ? Material.GILDED_BLACKSTONE : Material.POLISHED_BLACKSTONE;
+            m = Math.abs(x) % 3 == 0 ? Material.GILDED_BLACKSTONE : style.polished;
           } else {
             boolean sector = ((int) Math.floor((Math.atan2(z, x) + Math.PI) / (Math.PI / 4))) % 2 == 0;
             m = sector ? tile.get() : stone.get();
@@ -87,18 +76,18 @@ public final class StructureBlueprints {
           b.set(x, -1, z, m);
         } else if (d <= 12.1) {
           // Smooth slab step up to the raised perimeter walkway
-          b.slab(x, 0, z, Material.POLISHED_BLACKSTONE_BRICK_SLAB, false);
+          b.slab(x, 0, z, style.slab, false);
         } else if (d <= 13.6) {
           // Raised perimeter walkway
-          b.set(x, 0, z, (x + z) % 2 == 0 ? Material.DEEPSLATE_TILES : stone.get());
+          b.set(x, 0, z, (x + z) % 2 == 0 ? style.floor : stone.get());
         } else if (d <= 14.6) {
           // Outer rim wall & low crenellated balustrade
           b.set(x, 0, z, stone.get());
           b.set(x, 1, z, stone.get());
           if ((Math.abs(x) + Math.abs(z)) % 2 == 0) {
-            b.set(x, 2, z, Material.POLISHED_BLACKSTONE_BRICK_WALL);
+            b.set(x, 2, z, style.wall);
           } else {
-            b.slab(x, 2, z, Material.POLISHED_BLACKSTONE_BRICK_SLAB, false);
+            b.slab(x, 2, z, style.slab, false);
           }
         }
       }
@@ -109,8 +98,11 @@ public final class StructureBlueprints {
       double ang = i * Math.PI / 4.0 + Math.PI / 8.0;
       int lx = (int) Math.round(Math.cos(ang) * 7.5);
       int lz = (int) Math.round(Math.sin(ang) * 7.5);
-      b.set(lx, -2, lz, Material.SEA_LANTERN);
-      b.set(lx, -1, lz, Material.PURPLE_STAINED_GLASS);
+      lamp(b, lx, lz, style);
+    }
+    // and eight closer to the dais, on the spokes and the diagonals
+    for (int[] c : new int[][] {{6, 0}, {-6, 0}, {0, 6}, {0, -6}, {5, 5}, {-5, 5}, {5, -5}, {-5, -5}}) {
+      lamp(b, c[0], c[1], style);
     }
 
     // ---------------------------------------------------------------- central ritual dais & altar
@@ -118,13 +110,13 @@ public final class StructureBlueprints {
       for (int z = -3; z <= 3; z++) {
         double d = Math.hypot(x, z);
         if (d <= 2.55) {
-          Material m = (Math.abs(x) == 1 && Math.abs(z) == 1) ? Material.AMETHYST_BLOCK
+          Material m = (Math.abs(x) == 1 && Math.abs(z) == 1) ? style.gem
               : (Math.abs(x) == 2 && z == 0) || (x == 0 && Math.abs(z) == 2)
-                  ? Material.CHISELED_POLISHED_BLACKSTONE
-              : Material.POLISHED_BLACKSTONE_BRICKS;
+                  ? style.chiseled
+              : style.brick;
           b.set(x, 0, z, m);
         } else if (d <= 3.45) {
-          b.slab(x, 0, z, Material.POLISHED_BLACKSTONE_BRICK_SLAB, false);
+          b.slab(x, 0, z, style.slab, false);
         }
       }
     }
@@ -135,8 +127,8 @@ public final class StructureBlueprints {
 
     // Four ornate corner braziers framing the altar on the diagonals
     for (int[] c : new int[][] {{2, 2}, {-2, 2}, {2, -2}, {-2, -2}}) {
-      b.set(c[0], 0, c[1], Material.CHISELED_POLISHED_BLACKSTONE);
-      b.set(c[0], 1, c[1], Material.POLISHED_BLACKSTONE_BRICK_WALL);
+      b.set(c[0], 0, c[1], style.chiseled);
+      b.set(c[0], 1, c[1], style.wall);
       b.set(c[0], 2, c[1], Material.SOUL_CAMPFIRE);
     }
 
@@ -153,45 +145,45 @@ public final class StructureBlueprints {
       int height = broken ? 5 + r.nextInt(3) : 10;
 
       // Sculpted base plinth
-      b.set(px, 0, pz, Material.POLISHED_BLACKSTONE_BRICKS);
-      b.set(px, 1, pz, Material.CHISELED_POLISHED_BLACKSTONE);
-      b.stair(px + 1, 1, pz, Material.POLISHED_BLACKSTONE_BRICK_STAIRS, Dir.WEST, false);
-      b.stair(px - 1, 1, pz, Material.POLISHED_BLACKSTONE_BRICK_STAIRS, Dir.EAST, false);
-      b.stair(px, 1, pz + 1, Material.POLISHED_BLACKSTONE_BRICK_STAIRS, Dir.NORTH, false);
-      b.stair(px, 1, pz - 1, Material.POLISHED_BLACKSTONE_BRICK_STAIRS, Dir.SOUTH, false);
+      b.set(px, 0, pz, style.brick);
+      b.set(px, 1, pz, style.chiseled);
+      b.stair(px + 1, 1, pz, style.stairs, Dir.WEST, false);
+      b.stair(px - 1, 1, pz, style.stairs, Dir.EAST, false);
+      b.stair(px, 1, pz + 1, style.stairs, Dir.NORTH, false);
+      b.stair(px, 1, pz - 1, style.stairs, Dir.SOUTH, false);
 
       // Column shaft with carved & lunar trim bands
       for (int y = 2; y <= height; y++) {
-        Material m = y == 4 || y == 8 ? Material.CHISELED_POLISHED_BLACKSTONE
-            : y == 6 ? Material.CALCITE
+        Material m = y == 4 || y == 8 ? style.chiseled
+            : y == 6 ? style.trim
             : stone.get();
         b.set(px, y, pz, m);
       }
 
       if (broken) {
         // Jagged crumbled top
-        b.slab(px, height + 1, pz, Material.POLISHED_BLACKSTONE_BRICK_SLAB, false);
+        b.slab(px, height + 1, pz, style.slab, false);
       } else {
         // Flared capital with upside-down stairs, calcite crown, amethyst crystal and lantern
         b.set(px, 9, pz, Material.GILDED_BLACKSTONE);
-        b.stair(px + 1, 9, pz, Material.POLISHED_BLACKSTONE_BRICK_STAIRS, Dir.WEST, true);
-        b.stair(px - 1, 9, pz, Material.POLISHED_BLACKSTONE_BRICK_STAIRS, Dir.EAST, true);
-        b.stair(px, 9, pz + 1, Material.POLISHED_BLACKSTONE_BRICK_STAIRS, Dir.NORTH, true);
-        b.stair(px, 9, pz - 1, Material.POLISHED_BLACKSTONE_BRICK_STAIRS, Dir.SOUTH, true);
-        b.set(px, 10, pz, Material.CALCITE);
-        b.slab(px + 1, 10, pz, Material.POLISHED_BLACKSTONE_BRICK_SLAB, false);
-        b.slab(px - 1, 10, pz, Material.POLISHED_BLACKSTONE_BRICK_SLAB, false);
-        b.slab(px, 10, pz + 1, Material.POLISHED_BLACKSTONE_BRICK_SLAB, false);
-        b.slab(px, 10, pz - 1, Material.POLISHED_BLACKSTONE_BRICK_SLAB, false);
-        b.set(px, 11, pz, Material.AMETHYST_BLOCK);
-        b.lantern(px, 12, pz, LANTERN, false);
+        b.stair(px + 1, 9, pz, style.stairs, Dir.WEST, true);
+        b.stair(px - 1, 9, pz, style.stairs, Dir.EAST, true);
+        b.stair(px, 9, pz + 1, style.stairs, Dir.NORTH, true);
+        b.stair(px, 9, pz - 1, style.stairs, Dir.SOUTH, true);
+        b.set(px, 10, pz, style.trim);
+        b.slab(px + 1, 10, pz, style.slab, false);
+        b.slab(px - 1, 10, pz, style.slab, false);
+        b.slab(px, 10, pz + 1, style.slab, false);
+        b.slab(px, 10, pz - 1, style.slab, false);
+        b.set(px, 11, pz, style.crown);
+        b.lantern(px, 12, pz, style.lantern, false);
 
         // Inward hanging soul lantern on a chain
         int ix = px - Integer.signum(px);
         int iz = pz - Integer.signum(pz);
-        b.set(ix, 9, iz, Material.POLISHED_BLACKSTONE_BRICK_WALL);
+        b.set(ix, 9, iz, style.wall);
         b.chain(ix, 7, 8, iz);
-        b.lantern(ix, 6, iz, LANTERN, true);
+        b.lantern(ix, 6, iz, style.lantern, true);
       }
     }
 
@@ -204,37 +196,26 @@ public final class StructureBlueprints {
       int az = PILLARS[a][1];
       int cx = PILLARS[c][0];
       int cz = PILLARS[c][1];
-      int steps = 10;
-      for (int s = 1; s < steps; s++) {
-        double t = s / (double) steps;
-        // If one side is broken, let the arch trail off cleanly on that half
-        if (!intact[a] && t < 0.55) {
+      List<int[]> arch = arch(ax, az, cx, cz);
+      int keystone = arch.size() / 2;
+      for (int i = 0; i < arch.size(); i++) {
+        // next to a broken pillar only the piece that the other pillar carries is left
+        if (!intact[a] && i <= keystone || !intact[c] && i >= keystone) {
           continue;
         }
-        if (!intact[c] && t > 0.45) {
-          continue;
-        }
-        int x = (int) Math.round(ax + (cx - ax) * t);
-        int z = (int) Math.round(az + (cz - az) * t);
-        // Curve slightly outward onto the circle of radius 13 and rise gently at the crown
-        double d = Math.hypot(x, z);
-        if (d > 0.1) {
-          x = (int) Math.round(x * (13.0 / d));
-          z = (int) Math.round(z * (13.0 / d));
-        }
-        int archY = (s >= 3 && s <= 7) ? 11 : 10;
-        b.set(x, archY, z, s == 5 ? Material.CALCITE : stone.get());
-        if (s == 5 && intact[a] && intact[c]) {
-          b.chain(x, 8, 10, z);
-          b.lantern(x, 7, z, LANTERN, true);
+        int[] p = arch.get(i);
+        b.set(p[0], p[1], p[2], i == keystone ? style.trim : stone.get());
+        if (i == keystone) {
+          b.chain(p[0], 8, p[1] - 1, p[2]);
+          b.lantern(p[0], 7, p[2], style.lantern, true);
         }
       }
     }
 
     // ---------------------------------------------------------------- subtle amethyst crystal clusters along diagonal rim
     for (int[] c : new int[][] {{9, 9}, {-9, 9}, {9, -9}, {-9, -9}}) {
-      b.set(c[0], 0, c[1], Material.AMETHYST_BLOCK);
-      b.set(c[0], 1, c[1], Material.AMETHYST_CLUSTER);
+      b.set(c[0], 0, c[1], style.crown);
+      b.set(c[0], 1, c[1], style.rimTop);
     }
 
     // ---------------------------------------------------------------- four grand cardinal gateways
@@ -248,15 +229,15 @@ public final class StructureBlueprints {
           for (int y = 0; y <= 6; y++) {
             b.set(gx, y, gz, Material.AIR);
           }
-          b.set(gx, -2, gz, Material.DEEPSLATE);
-          b.set(gx, -1, gz, Material.POLISHED_BLACKSTONE_BRICKS);
+          b.set(gx, -2, gz, style.foundation);
+          b.set(gx, -1, gz, style.brick);
           if (Math.abs(w) <= 1) {
             if (s == 11) {
-              b.slab(gx, 0, gz, Material.POLISHED_BLACKSTONE_BRICK_SLAB, false);
+              b.slab(gx, 0, gz, style.slab, false);
             } else if (s <= 14) {
-              b.set(gx, 0, gz, w == 0 ? Material.CALCITE : Material.POLISHED_BLACKSTONE);
+              b.set(gx, 0, gz, w == 0 ? style.trim : style.polished);
             } else {
-              b.stair(gx, 0, gz, Material.POLISHED_BLACKSTONE_BRICK_STAIRS, dir.opposite(), false);
+              b.stair(gx, 0, gz, style.stairs, dir.opposite(), false);
             }
           }
         }
@@ -265,14 +246,14 @@ public final class StructureBlueprints {
       for (int w : new int[] {-2, 2}) {
         int px = dir.dx * 14 + side.dx * w;
         int pz = dir.dz * 14 + side.dz * w;
-        b.set(px, 0, pz, Material.POLISHED_BLACKSTONE_BRICKS);
-        b.set(px, 1, pz, Material.CHISELED_POLISHED_BLACKSTONE);
+        b.set(px, 0, pz, style.brick);
+        b.set(px, 1, pz, style.chiseled);
         b.set(px, 2, pz, stone.get());
         b.set(px, 3, pz, stone.get());
-        b.set(px, 4, pz, Material.CHISELED_POLISHED_BLACKSTONE);
-        b.set(px, 5, pz, Material.POLISHED_BLACKSTONE_BRICKS);
-        b.set(px, 6, pz, Material.CALCITE);
-        b.lantern(px, 7, pz, LANTERN, false);
+        b.set(px, 4, pz, style.chiseled);
+        b.set(px, 5, pz, style.brick);
+        b.set(px, 6, pz, style.trim);
+        b.lantern(px, 7, pz, style.lantern, false);
       }
       // Arch curve and keystone spanning the 3-wide doorway
       int lx1 = dir.dx * 14 + side.dx;
@@ -281,16 +262,50 @@ public final class StructureBlueprints {
       int lz2 = dir.dz * 14 - side.dz;
       int kx = dir.dx * 14;
       int kz = dir.dz * 14;
-      b.stair(lx1, 5, lz1, Material.POLISHED_BLACKSTONE_BRICK_STAIRS, side, true);
-      b.stair(lx2, 5, lz2, Material.POLISHED_BLACKSTONE_BRICK_STAIRS, side.opposite(), true);
-      b.set(lx1, 6, lz1, Material.POLISHED_BLACKSTONE_BRICKS);
-      b.set(lx2, 6, lz2, Material.POLISHED_BLACKSTONE_BRICKS);
-      b.set(kx, 6, kz, Material.CHISELED_POLISHED_BLACKSTONE);
-      b.slab(kx, 7, kz, Material.POLISHED_BLACKSTONE_BRICK_SLAB, false);
-      b.lantern(kx, 5, kz, LANTERN, true);
+      b.stair(lx1, 5, lz1, style.stairs, side, true);
+      b.stair(lx2, 5, lz2, style.stairs, side.opposite(), true);
+      b.set(lx1, 6, lz1, style.brick);
+      b.set(lx2, 6, lz2, style.brick);
+      b.set(kx, 6, kz, style.chiseled);
+      b.slab(kx, 7, kz, style.slab, false);
+      b.lantern(kx, 5, kz, style.lantern, true);
     }
 
     b.mark(0, 1, 0, MarkerKind.MECHANIC);
     return b;
+  }
+
+  /** A light under coloured glass in the floor. */
+  private static void lamp(Blueprint b, int x, int z, ArenaStyle style) {
+    b.set(x, -2, z, Material.SEA_LANTERN);
+    b.set(x, -1, z, style.glass);
+  }
+
+  /**
+   * The blocks of an arch between two pillars, along the circle of radius 13 and a block higher in the
+   * middle. Every block shares a side with the next, so no piece looks as if it floats.
+   */
+  static List<int[]> arch(int ax, int az, int cx, int cz) {
+    List<int[]> path = new ArrayList<>();
+    int[] last = {ax, 10, az};
+    int steps = 40;
+    for (int s = 1; s <= steps; s++) {
+      double t = s / (double) steps;
+      double x = ax + (cx - ax) * t;
+      double z = az + (cz - az) * t;
+      double d = Math.hypot(x, z);
+      int[] next = {(int) Math.round(x * 13.0 / d), t > 0.25 && t < 0.75 ? 11 : 10,
+          (int) Math.round(z * 13.0 / d)};
+      for (int axis : new int[] {1, 0, 2}) {
+        if (last[axis] != next[axis]) {
+          last = last.clone();
+          last[axis] = next[axis];
+          path.add(last);
+        }
+      }
+    }
+    // the last blocks are the pillar itself
+    path.removeIf(p -> p[0] == cx && p[2] == cz || p[0] == ax && p[2] == az);
+    return path;
   }
 }

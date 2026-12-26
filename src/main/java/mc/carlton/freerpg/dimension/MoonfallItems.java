@@ -20,6 +20,13 @@ public final class MoonfallItems {
     return found == null || found.isAir() || !found.isItem() ? fallback : found;
   }
 
+  /** The block the plugin puts on the dais of an arena. */
+  public static Material altarMaterial() {
+    String name = MoonfallConfig.bossAltarBlock();
+    Material found = name == null ? null : Material.matchMaterial(name.trim().toUpperCase(Locale.ROOT));
+    return found == null || !found.isBlock() || !found.isSolid() ? Material.CRYING_OBSIDIAN : found;
+  }
+
   public static Material shardMaterial() {
     return material(MoonfallConfig.shardItem(), Material.ECHO_SHARD);
   }
@@ -39,6 +46,10 @@ public final class MoonfallItems {
   /** Whether this stack is the shard item. */
   public static boolean isShard(ItemStack item) {
     return item != null && item.getType() == shardMaterial();
+  }
+
+  public static boolean isResin(ItemStack item) {
+    return item != null && item.getType() == resinMaterial();
   }
 
   /** How many of this material the player carries. */

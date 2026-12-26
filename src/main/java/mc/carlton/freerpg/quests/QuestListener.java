@@ -139,7 +139,7 @@ public final class QuestListener implements Listener {
     }
   }
 
-  static boolean canTakeSingleResult(InventoryAction action, ItemStack cursor, ItemStack result) {
+  public static boolean canTakeSingleResult(InventoryAction action, ItemStack cursor, ItemStack result) {
     boolean cursorEmpty = cursor == null || cursor.getType().isAir();
     boolean similar = !cursorEmpty && cursor.isSimilar(result);
     int cursorAmount = cursorEmpty ? 0 : cursor.getAmount();
@@ -162,7 +162,7 @@ public final class QuestListener implements Listener {
     return cursorSimilar && cursorAmount + resultAmount <= maxStackSize;
   }
 
-  static int freeSpaceFor(ItemStack[] storage, ItemStack item) {
+  public static int freeSpaceFor(ItemStack[] storage, ItemStack item) {
     int maxStack = Math.max(1, item.getMaxStackSize());
     int space = 0;
     for (ItemStack slot : storage) {

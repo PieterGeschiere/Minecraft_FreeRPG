@@ -3,10 +3,14 @@ package mc.carlton.freerpg.dimension;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.logging.Level;
+import mc.carlton.freerpg.core.info.server.BlockProtection;
+import mc.carlton.freerpg.core.serverFileManagement.SafeYaml;
 import org.bukkit.Axis;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -29,6 +33,7 @@ import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockPhysicsEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.EntityPortalEnterEvent;
 import org.bukkit.event.entity.EntityPortalEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerPortalEvent;
@@ -63,7 +68,7 @@ public final class MoonfallPortals implements Listener {
     if (!file.exists()) {
       return;
     }
-    for (String line : YamlConfiguration.loadConfiguration(file).getStringList("portals")) {
+    for (String line : SafeYaml.load(file).getStringList("portals")) {
       int split = line.indexOf(';');
       if (split <= 0) {
         continue;
@@ -91,7 +96,7 @@ public final class MoonfallPortals implements Listener {
     YamlConfiguration yaml = new YamlConfiguration();
     yaml.set("portals", lines);
     try {
-      yaml.save(new File(plugin.getDataFolder(), "moonfall-portals.yml"));
+      SafeYaml.save(yaml, new File(plugin.getDataFolder(), "moonfall-portals.yml"));
     } catch (IOException e) {
       plugin.getLogger().log(Level.WARNING, "Moonfall: could not save the portals", e);
     }
@@ -281,7 +286,7 @@ public final class MoonfallPortals implements Listener {
       return; // not a frame: the game lights an ordinary fire
     }
     if (MoonfallManager.world() == null) {
-      player.sendMessage("§9[Moonfall] §fThe frame stays dark: " + MoonfallManager.status());
+      MoonfallText.raw(player, MoonfallManager.unavailable(player));
       return;
     }
     e.setCancelled(true);
@@ -331,6 +336,9 @@ public final class MoonfallPortals implements Listener {
         e.setCancelled(true);
         return;
       }
+      if (e instanceof BlockProtection.CheckEvent) {
+        return; // only a question, the block is not broken now
+      }
       Bukkit.getScheduler().runTask(plugin, () -> destroy(portal));
     }
   }
@@ -371,7 +379,7 @@ public final class MoonfallPortals implements Listener {
   // ------------------------------------------------------------------ travel
 
   /** Stepping into a Moonfall portal: the Nether trip is cancelled and ours takes its place. */
-  @EventHandler(priority = EventPriority.HIGH)
+  @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
   void onPortal(PlayerPortalEvent e) {
     Portal portal = near(e.getFrom());
     if (portal == null) {
@@ -379,16 +387,80 @@ public final class MoonfallPortals implements Listener {
     }
     e.setCancelled(true);
     e.setCanCreatePortal(false);
-    Player player = e.getPlayer();
+    travel(e.getPlayer(), portal);
+  }
+
+  /** How long a player stands in a portal before the trip, like in a Nether portal. */
+  static final long PORTAL_WAIT_TICKS = 80L;
+
+  /** A player standing in a portal: since when, when last seen in it, and whether they travelled. */
+  record Stay(long since, long last, boolean done) {
+
+    /** The next state after being seen in the portal at this tick; {@code before} may be null. */
+    static Stay next(Stay before, long now) {
+      // a gap means they stepped out: the wait starts again
+      return before == null || now - before.last() > 5 || now < before.last()
+          ? new Stay(now, now, false) : new Stay(before.since(), now, before.done());
+    }
+
+    boolean ready(long wait) {
+      return !done && last - since >= wait;
+    }
+  }
+
+  private static final Map<UUID, Stay> STAYS = new HashMap<>();
+
+  static void forget(Player player) {
+    STAYS.remove(player.getUniqueId());
+  }
+
+  private static boolean netherLoaded() {
+    for (World world : Bukkit.getWorlds()) {
+      if (world.getKey().toString().equals("minecraft:the_nether")) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * A server without a Nether never fires the portal event, because the game finds no place to go.
+   * There the plugin counts the time in the portal itself.
+   */
+  @EventHandler
+  void onEnter(EntityPortalEnterEvent e) {
+    if (!(e.getEntity() instanceof Player player) || netherLoaded()) {
+      return;
+    }
+    Location at = e.getLocation();
+    World world = at.getWorld();
+    Portal portal = world == null ? null
+        : interiorAt(world, at.getBlockX(), at.getBlockY(), at.getBlockZ());
+    if (portal == null) {
+      return;
+    }
+    Stay stay = Stay.next(STAYS.get(player.getUniqueId()), world.getGameTime());
+    if (!stay.ready(player.getGameMode() == GameMode.CREATIVE ? 1 : PORTAL_WAIT_TICKS)) {
+      STAYS.put(player.getUniqueId(), stay);
+      return;
+    }
+    STAYS.put(player.getUniqueId(), new Stay(stay.since(), stay.last(), true));
+    // not inside the event: the game is still moving the player
+    Bukkit.getScheduler().runTask(plugin, () -> {
+      if (player.isOnline() && !player.isDead() && player.getWorld().equals(world)) {
+        travel(player, portal);
+      }
+    });
+  }
+
+  private static void travel(Player player, Portal portal) {
     String message;
     if (portal.landing()) {
       message = MoonfallManager.leave(player);
     } else {
       message = MoonfallManager.enter(player, exitSpot(portal, player.getLocation()));
     }
-    if (message != null) {
-      player.sendMessage("§9[Moonfall] §f" + message);
-    }
+    MoonfallText.raw(player, message);
   }
 
   @EventHandler(priority = EventPriority.HIGH)

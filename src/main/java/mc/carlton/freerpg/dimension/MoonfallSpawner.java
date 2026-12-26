@@ -7,7 +7,7 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Monster;
+import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 
@@ -29,7 +29,7 @@ final class MoonfallSpawner {
     World world = player.getWorld();
     int nearby = 0;
     for (Entity entity : player.getNearbyEntities(48, 48, 48)) {
-      if (entity instanceof Monster) {
+      if (entity instanceof Enemy) {
         nearby++;
       }
     }

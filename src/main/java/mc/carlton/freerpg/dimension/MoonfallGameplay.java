@@ -12,6 +12,7 @@ import mc.carlton.freerpg.elites.EliteConfig;
 import mc.carlton.freerpg.elites.EliteData;
 import mc.carlton.freerpg.elites.EliteManager;
 import mc.carlton.freerpg.elites.EliteRoller;
+import mc.carlton.freerpg.worldevents.LootGuard;
 import mc.carlton.freerpg.worldevents.WorldEvents;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -20,6 +21,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Enemy;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Monster;
 import org.bukkit.entity.Player;
@@ -47,6 +49,21 @@ public final class MoonfallGameplay implements Listener {
 
   private static NamespacedKey spawnerKey() {
     return new NamespacedKey(FreeRPG.getPlugin(FreeRPG.class), "moonfall_spawner_mob");
+  }
+
+  /** Twins, Lunar Shades and spawner mobs of Moonfall: no loot, no exp and no souls. */
+  public static boolean paysNothing(LivingEntity mob) {
+    return mob.getPersistentDataContainer().has(spawnerKey(), PersistentDataType.BYTE);
+  }
+
+  /** The small slimes of a twin would pay again, so a twin does not split. */
+  @EventHandler(ignoreCancelled = true)
+  void onSplit(org.bukkit.event.entity.SlimeSplitEvent e) {
+    // Spigot and Paper disagree on the return type of its own getEntity, so ask the base event
+    if (((org.bukkit.event.entity.EntityEvent) e).getEntity() instanceof LivingEntity mob
+        && paysNothing(mob)) {
+      ((org.bukkit.event.Cancellable) e).setCancelled(true);
+    }
   }
 
   /** Extra elite chance for natural monsters; spawner mobs are tagged so they pay nothing. */
@@ -84,13 +101,11 @@ public final class MoonfallGameplay implements Listener {
   @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
   void onKill(EntityDeathEvent e) {
     LivingEntity mob = e.getEntity();
-    if (!(mob instanceof Monster) || !MoonfallManager.isMoonfall(mob.getWorld())) {
+    if (!(mob instanceof Enemy) || !MoonfallManager.isMoonfall(mob.getWorld())) {
       return;
     }
-    if (mob.getPersistentDataContainer().has(spawnerKey(), PersistentDataType.BYTE)
-        || WorldEvents.isTwin(mob) || EliteData.isMinion(mob) || MoonfallBoss.isAddEntity(mob)) {
-      e.getDrops().clear();
-      e.setDroppedExp(0);
+    if (paysNothing(mob) || WorldEvents.isTwin(mob) || EliteData.isMinion(mob)) {
+      LootGuard.keepOnlyCarried(e);
       return;
     }
     Player killer = mob.getKiller();
@@ -99,6 +114,9 @@ public final class MoonfallGameplay implements Listener {
     }
     boolean elite = EliteData.isElite(mob);
     MoonfallEffects.onKill(mob);
+    if (mob instanceof org.bukkit.entity.AbstractCubeMob cube && cube.getSize() < 2) {
+      return; // one big slime becomes many small ones
+    }
     int shards = MoonfallSpawnRules.shardCount(elite, MoonfallConfig.shardChance(),
         MoonfallConfig.shardEliteChance(), RANDOM);
     if (shards > 0) {
@@ -131,15 +149,20 @@ public final class MoonfallGameplay implements Listener {
     }
   }
 
-  /** Right-clicking a Moonfall shard in the air resonates toward the nearest Moon Arena. */
+  /**
+   * Right-clicking in the air: a shard points at the nearest Moon Arena for free, resin at the
+   * nearest one this player has not seen, for a price.
+   */
   @EventHandler
   void onShardSense(PlayerInteractEvent e) {
     if (e.getAction() != Action.RIGHT_CLICK_AIR || e.getHand() != EquipmentSlot.HAND) {
       return;
     }
     Player player = e.getPlayer();
-    if (!MoonfallManager.isMoonfall(player.getWorld())
-        || !MoonfallItems.isShard(player.getInventory().getItemInMainHand())) {
+    boolean shard = MoonfallItems.isShard(player.getInventory().getItemInMainHand());
+    int price = MoonfallConfig.resinCompassCost();
+    if (!MoonfallManager.isMoonfall(player.getWorld()) || !shard && (price <= 0
+        || !MoonfallItems.isResin(player.getInventory().getItemInMainHand()))) {
       return;
     }
     long now = System.currentTimeMillis();
@@ -149,10 +172,17 @@ public final class MoonfallGameplay implements Listener {
     SENSE_COOLDOWN.put(player.getUniqueId(), now);
     Location playerLoc = player.getLocation();
     Location arena = MoonfallStructures.nearestArena(
-        player.getWorld(), playerLoc.getBlockX(), playerLoc.getBlockZ());
+        player.getWorld(), playerLoc.getBlockX(), playerLoc.getBlockZ(),
+        shard ? java.util.Set.of() : MoonfallProgress.arenas(player.getUniqueId()));
     if (arena == null) {
       player.playSound(playerLoc, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f, 0.7f);
-      player.sendMessage("§9[Moonfall] §7Your shard is quiet. Explore further into Moonfall to discover a Moon Arena.");
+      MoonfallText.send(player, shard ? "moonfallShardQuiet" : "moonfallResinNone");
+      return;
+    }
+    if (!shard && player.getGameMode() != org.bukkit.GameMode.CREATIVE
+        && !MoonfallItems.take(player, MoonfallItems.resinMaterial(), price)) {
+      MoonfallText.send(player, "moonfallResinCost", "amount", price, "item",
+          MoonfallText.item(MoonfallItems.resinMaterial()));
       return;
     }
     double dx = arena.getX() - playerLoc.getX();
@@ -160,7 +190,7 @@ public final class MoonfallGameplay implements Listener {
     double dist = Math.hypot(dx, dz);
     player.playSound(playerLoc, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1.0f, 1.1f);
     if (dist < 24.0) {
-      player.sendMessage("§9[Moonfall] §dYour shard pulses brightly — a Moon Arena is right here!");
+      MoonfallText.send(player, "moonfallShardHere");
       player.getWorld().spawnParticle(Particle.END_ROD, playerLoc.clone().add(0, 1.2, 0), 18, 0.8, 0.6, 0.8, 0.04);
       return;
     }
@@ -173,7 +203,17 @@ public final class MoonfallGameplay implements Listener {
     }
     int approx = Math.max(10, ((int) Math.round(dist / 10.0)) * 10);
     String dir = MoonfallStructures.compassDirection(dx, dz);
-    player.sendMessage("§9[Moonfall] §dYour shard hums toward the " + dir + " (~" + approx + " blocks away).");
+    MoonfallText.send(player, shard ? "moonfallShardHum" : "moonfallResinHum", "direction",
+        "@" + directionKey(dir), "blocks", approx);
+  }
+
+  /** The text key of a direction: "north-east" becomes moonfallDirNorthEast. */
+  static String directionKey(String direction) {
+    StringBuilder key = new StringBuilder("moonfallDir");
+    for (String part : direction.split("-")) {
+      key.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+    }
+    return key.toString();
   }
 
   static void forget(Player player) {

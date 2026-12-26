@@ -53,6 +53,11 @@ public enum MoonfallModifier {
     return description;
   }
 
+  /** The languages.yml key of the name; the description has the same key with "Info" behind it. */
+  public String textKey() {
+    return "moonfallMod" + Character.toUpperCase(id.charAt(0)) + id.substring(1);
+  }
+
   public int defaultWeight() {
     return defaultWeight;
   }

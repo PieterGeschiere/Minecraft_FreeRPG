@@ -67,7 +67,9 @@ public final class Blueprint {
   /** What a marker asks the placer to do at a position. */
   public enum MarkerKind {
     /** The block of a structure mechanic (see {@link StructureType}). */
-    MECHANIC
+    MECHANIC,
+    /** A chest to fill with loot. */
+    CHEST
   }
 
   /** A position that needs more than a block: a chest to fill, a mob to spawn, a mechanic block. */
@@ -193,6 +195,33 @@ public final class Blueprint {
   public Blueprint mark(int x, int y, int z, MarkerKind kind) {
     markers.add(new Marker(x, y, z, kind));
     return this;
+  }
+
+  /** The same structure with its south side towards {@code front}. */
+  public Blueprint turned(Dir front) {
+    Blueprint turned = this;
+    for (Dir side = Dir.SOUTH; side != front; side = side.left().opposite()) {
+      turned = turned.quarterTurn();
+    }
+    return turned;
+  }
+
+  /** Clockwise seen from above: south becomes west. */
+  private Blueprint quarterTurn() {
+    Blueprint turned = new Blueprint();
+    for (Cell c : cells) {
+      String props = c.props();
+      for (Dir dir : props == null ? new Dir[0] : Dir.values()) {
+        if (c.props().contains("facing=" + dir.id())) {
+          props = c.props().replace("facing=" + dir.id(), "facing=" + dir.left().opposite().id());
+        }
+      }
+      turned.cells.add(new Cell(-c.z(), c.y(), c.x(), c.material(), props));
+    }
+    for (Marker m : markers) {
+      turned.markers.add(new Marker(-m.z(), m.y(), m.x(), m.kind()));
+    }
+    return turned;
   }
 
   // ------------------------------------------------------------------ reading it

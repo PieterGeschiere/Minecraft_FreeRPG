@@ -98,4 +98,29 @@ class MoonfallGameplayLogicTest {
     assertEquals(1.0, MoonfallConfig.shardChance());
     MoonfallConfig.loadFrom(new YamlConfiguration());
   }
+
+  @Test
+  void portalWaitsAndTravelsOnceUntilThePlayerStepsOut() {
+    MoonfallPortals.Stay stay = MoonfallPortals.Stay.next(null, 100);
+    assertFalse(stay.ready(80));
+    for (long tick = 101; tick <= 180; tick++) {
+      stay = MoonfallPortals.Stay.next(stay, tick);
+    }
+    assertTrue(stay.ready(80));
+    stay = MoonfallPortals.Stay.next(new MoonfallPortals.Stay(stay.since(), stay.last(), true), 181);
+    assertFalse(stay.ready(80)); // already travelled, still standing in it
+    stay = MoonfallPortals.Stay.next(stay, 300); // stepped out and in again
+    assertEquals(300, stay.since());
+    assertFalse(stay.done());
+  }
+
+  @Test
+  void shrineAreaCoversTheIslandAndTheAirAboveIt() {
+    assertTrue(MoonfallLanding.inside(0, 0, 2)); // the arrival spot
+    assertTrue(MoonfallLanding.inside(7, 1, 0));
+    assertTrue(MoonfallLanding.inside(0, -6, 0));
+    assertFalse(MoonfallLanding.inside(8, 0, 0));
+    assertFalse(MoonfallLanding.inside(0, 10, 0));
+    assertFalse(MoonfallLanding.inside(0, -7, 0));
+  }
 }

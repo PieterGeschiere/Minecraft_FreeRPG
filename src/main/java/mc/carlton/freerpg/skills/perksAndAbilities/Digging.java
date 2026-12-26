@@ -3,6 +3,7 @@ package mc.carlton.freerpg.skills.perksAndAbilities;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -493,7 +494,8 @@ public class Digging extends Skill {
           drop.setItemMeta(meta);
           if (randomEnchant == Enchantment.BINDING_CURSE
               || randomEnchant == Enchantment.VANISHING_CURSE) {
-            Map<Enchantment, Integer> enchantmentLevelMapGood = enchantmentLevelMap;
+            Map<Enchantment, Integer> enchantmentLevelMapGood = new HashMap<>(
+                enchantmentLevelMap);
             enchantmentLevelMapGood.remove(Enchantment.BINDING_CURSE);
             enchantmentLevelMapGood.remove(Enchantment.VANISHING_CURSE);
             keysAsArray = new ArrayList<Enchantment>(enchantmentLevelMapGood.keySet());

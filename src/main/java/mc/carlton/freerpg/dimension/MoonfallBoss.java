@@ -64,6 +64,7 @@ public final class MoonfallBoss implements Listener {
   private static final long ABANDON_TICKS = 600L; // 30 seconds with nobody near
   private static final double BAR_RANGE = 80.0;
   private static final double SHOCKWAVE_RADIUS = 7.5;
+  private static final double FAR_AWAY = 12.0;
   private static final Random RANDOM = new Random();
 
   private static final List<Enchantment> RARE_ENCHANTS = List.of(
@@ -85,6 +86,9 @@ public final class MoonfallBoss implements Listener {
   private static long aloneTicks;
   private static long shockwaveCooldown;
   private static boolean shockwaveCharging;
+  private static int chargeLeft;
+  private static boolean empowered;
+  private static double damageTaken = 1.0;
   private static long leapCooldown;
   private static long boltCooldown;
   private static final MoonfallBossRules.DamageLedger LEDGER = new MoonfallBossRules.DamageLedger();
@@ -109,44 +113,55 @@ public final class MoonfallBoss implements Listener {
   // ------------------------------------------------------------------ start
 
   /** Starts the fight at this spot. Returns a message when it is not possible, null when it began. */
-  public static String spawn(Location where, boolean byAdmin) {
+  public static String spawn(Location where, Player caller, boolean byAdmin, boolean strong) {
     if (!MoonfallConfig.bossEnabled()) {
-      return "The boss is switched off.";
+      return MoonfallText.text(caller, "moonfallBossOff");
     }
     World world = where.getWorld();
     if (world == null || !MoonfallManager.isMoonfall(world)) {
-      return "The Moonwarden only wakes in Moonfall.";
+      return MoonfallText.text(caller, "moonfallNotInside");
     }
     if (active()) {
-      return "The Moonwarden is already awake.";
+      return MoonfallText.text(caller, "moonfallBossAwake");
+    }
+    if (world.getDifficulty() == org.bukkit.Difficulty.PEACEFUL) {
+      return MoonfallText.text(caller, "moonfallBossPeaceful"); // the game would remove it at once
+    }
+    if (boss != null) {
+      cancel("moonfallBossVanished"); // gone since the last beat: clean up that fight first
     }
     long left = MoonfallBossRules.cooldownLeft(System.currentTimeMillis(),
         MoonfallManager.lastBossKill(), MoonfallConfig.bossRespawnMinutes() * 60_000L);
     if (left > 0 && !byAdmin) {
-      return "The altar is cold. It wakes again in " + (left / 60_000 + 1) + " minute(s).";
+      return MoonfallText.text(caller, "moonfallAltarCold", "minutes", left / 60_000 + 1);
     }
     int fighters = 0;
     for (Player player : world.getPlayers()) {
-      if (player.getLocation().distanceSquared(where) <= 40 * 40) {
+      if (canFight(player) && player.getLocation().distanceSquared(where) <= 40 * 40) {
         fighters++;
       }
     }
     double health = MoonfallBossRules.scaledHealth(MoonfallConfig.bossHealth(), fighters,
-        MoonfallConfig.bossHealthPerExtraPlayer());
+        MoonfallConfig.bossHealthPerExtraPlayer())
+        * (strong ? MoonfallConfig.empoweredHealth() : 1.0);
+    String name = "§5" + MoonfallText.server(strong ? "moonfallBossEmpowered" : "moonfallBossName");
     WitherSkeleton skeleton = world.spawn(where, WitherSkeleton.class,
         CreatureSpawnEvent.SpawnReason.CUSTOM, true,
         spawned -> spawned.getPersistentDataContainer().set(bossKey(), PersistentDataType.BYTE, (byte) 1));
     skeleton.setPersistent(false); // never saved: a restart ends the fight
     skeleton.setRemoveWhenFarAway(false);
     skeleton.setCanPickupItems(false);
-    skeleton.setCustomName("§5The Moonwarden");
+    skeleton.setCustomName(name);
     skeleton.setCustomNameVisible(true);
     equipBoss(skeleton);
     AttributeInstance max = skeleton.getAttribute(Attribute.MAX_HEALTH);
     if (max != null) {
       max.setBaseValue(health);
+      // the server caps this attribute (1024 by default in spigot.yml); more health is refused
+      skeleton.setHealth(Math.min(health, max.getValue()));
     }
-    skeleton.setHealth(health);
+    damageTaken = MoonfallBossRules.damageTaken(health, skeleton.getHealth());
+    empowered = strong;
     AttributeInstance scale = skeleton.getAttribute(Attribute.SCALE);
     if (scale != null) {
       scale.setBaseValue(MoonfallConfig.bossScale());
@@ -165,12 +180,12 @@ public final class MoonfallBoss implements Listener {
     boltCooldown = 90;
     LEDGER.clear();
     ADDS.clear();
-    bar = Bukkit.createBossBar("§5The Moonwarden", BarColor.PURPLE, BarStyle.SEGMENTED_6);
+    bar = Bukkit.createBossBar(name, strong ? BarColor.RED : BarColor.PURPLE, BarStyle.SEGMENTED_6);
     spawnRing(where, Particle.SOUL_FIRE_FLAME, 3.5, 28);
     spawnRing(where.clone().add(0, 1.0, 0), Particle.END_ROD, 2.5, 20);
     for (Player player : world.getPlayers()) {
       bar.addPlayer(player);
-      player.sendTitle("§5The Moonwarden", "§7The moon cracks open.", 10, 60, 20);
+      player.sendTitle(name, "§7" + MoonfallText.text(player, "moonfallBossTitle"), 10, 60, 20);
       player.playSound(player.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.6f, 0.7f);
     }
     return null;
@@ -209,9 +224,8 @@ public final class MoonfallBoss implements Listener {
       return;
     }
     if (boss.isDead() || !boss.isValid() || !world.equals(boss.getWorld())) {
-      if (!boss.isDead()) {
-        cancel("The Moonwarden vanished.");
-      }
+      // a kill already ended the fight in onDeath, so here the boss was removed or its chunk unloaded
+      cancel("moonfallBossVanished");
       return;
     }
     double max = boss.getAttribute(Attribute.MAX_HEALTH) == null ? 1.0
@@ -219,20 +233,28 @@ public final class MoonfallBoss implements Listener {
     double fraction = Math.max(0.0, Math.min(1.0, boss.getHealth() / max));
     bar.setProgress(fraction);
     Collection<Player> near = nearbyPlayers(BAR_RANGE);
-    for (Player player : world.getPlayers()) {
-      if (near.contains(player)) {
-        bar.addPlayer(player);
-      } else {
+    // everybody who sees the bar, also those who died or left to another world
+    for (Player player : bar.getPlayers()) {
+      if (!near.contains(player)) {
         bar.removePlayer(player);
       }
     }
+    for (Player player : near) {
+      bar.addPlayer(player);
+    }
     aloneTicks = near.isEmpty() ? aloneTicks + 10 : 0;
     if (MoonfallBossRules.abandoned(aloneTicks, ABANDON_TICKS)) {
-      cancel("The Moonwarden sank back into the fog.");
+      cancel("moonfallBossAbandoned");
       return;
     }
-    if (boss.getLocation().getY() < home.getY() - 40) {
-      boss.teleport(home); // fell off the island: never lose the boss to the void
+    Location at = boss.getLocation();
+    if (!MoonfallBossRules.insideLeash(at.getX() - home.getX(), at.getY() - home.getY(),
+        at.getZ() - home.getZ(), MoonfallConfig.bossLeash())) {
+      // fell off the island or was lured away: the fight stays at the altar
+      world.spawnParticle(Particle.PORTAL, at.clone().add(0, 1.2, 0), 25, 0.6, 1.0, 0.6, 0.2);
+      boss.setFallDistance(0f);
+      boss.teleport(home);
+      world.playSound(home, Sound.ENTITY_ENDERMAN_TELEPORT, 1.2f, 0.6f);
     }
     int now = MoonfallBossRules.phaseFor(fraction);
     while (phase < now) {
@@ -249,7 +271,7 @@ public final class MoonfallBoss implements Listener {
   private static void tickAbilities(World world, Collection<Player> near) {
     List<Player> fighters = new ArrayList<>();
     for (Player p : near) {
-      if (p.getGameMode() == GameMode.SURVIVAL || p.getGameMode() == GameMode.ADVENTURE) {
+      if (canFight(p)) {
         fighters.add(p);
       }
     }
@@ -258,8 +280,15 @@ public final class MoonfallBoss implements Listener {
       return;
     }
 
+    if (boss instanceof org.bukkit.entity.Mob mob && (mob.getTarget() == null
+        || mob.getTarget().isDead())) {
+      mob.setTarget(nearest(fighters));
+    }
+
     // 1) Telegraphed Lunar Shockwave
-    if (shockwaveCharging) {
+    if (shockwaveCharging && (chargeLeft -= 10) > 0) {
+      warn(world); // the ring follows the boss until it hits
+    } else if (shockwaveCharging) {
       shockwaveCharging = false;
       unleashShockwave(world, fighters);
       shockwaveCooldown = Math.max(100, 160 - phase * 30L);
@@ -267,9 +296,8 @@ public final class MoonfallBoss implements Listener {
       shockwaveCooldown -= 10;
       if (shockwaveCooldown <= 0 && hasPlayerWithin(fighters, SHOCKWAVE_RADIUS + 2.0)) {
         shockwaveCharging = true;
-        spawnRing(boss.getLocation().add(0, 0.4, 0), Particle.END_ROD, SHOCKWAVE_RADIUS, 36);
-        spawnRing(boss.getLocation().add(0, 1.2, 0), Particle.WITCH, 3.0, 24);
-        world.playSound(boss.getLocation(), Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 1.2f, 0.6f);
+        chargeLeft = MoonfallConfig.bossShockwaveWarning();
+        warn(world);
       }
     }
 
@@ -286,14 +314,25 @@ public final class MoonfallBoss implements Listener {
       }
     }
 
-    // 3) Lunar Wither Bolts (Phase 2 & 3, zero block grief)
-    if (phase >= 1) {
-      boltCooldown -= 10;
-      if (boltCooldown <= 0) {
-        fireLunarBolts(world, fighters, phase >= 2 ? 2 : 1);
+    // 3) Lunar Wither Bolts (zero block grief): in the first phase only at who keeps their distance
+    boltCooldown -= 10;
+    if (boltCooldown <= 0) {
+      List<Player> targets = fighters;
+      if (phase == 0) {
+        targets = fighters.stream().filter(p -> p.getLocation()
+            .distanceSquared(boss.getLocation()) > FAR_AWAY * FAR_AWAY).toList();
+      }
+      if (!targets.isEmpty()) {
+        fireLunarBolts(world, targets, phase >= 2 ? 2 : 1);
         boltCooldown = phase >= 2 ? 70 : 90;
       }
     }
+  }
+
+  private static void warn(World world) {
+    spawnRing(boss.getLocation().add(0, 0.4, 0), Particle.END_ROD, SHOCKWAVE_RADIUS, 36);
+    spawnRing(boss.getLocation().add(0, 1.2, 0), Particle.WITCH, 3.0, 24);
+    world.playSound(boss.getLocation(), Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 1.2f, 0.6f);
   }
 
   private static void unleashShockwave(World world, List<Player> fighters) {
@@ -340,6 +379,10 @@ public final class MoonfallBoss implements Listener {
       skull.setVelocity(aim.multiply(1.1));
       skull.getPersistentDataContainer().set(projectileKey(), PersistentDataType.BYTE, (byte) 1);
     }
+  }
+
+  private static boolean canFight(Player player) {
+    return player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE;
   }
 
   private static boolean hasPlayerWithin(List<Player> fighters, double radius) {
@@ -391,24 +434,30 @@ public final class MoonfallBoss implements Listener {
     return list;
   }
 
+  private static String bossKeyName() {
+    return empowered ? "moonfallBossEmpowered" : "moonfallBossName";
+  }
+
   private static void enterPhase(int number) {
     Location at = boss.getLocation();
     spawnRing(at.clone().add(0, 0.8, 0), Particle.SOUL_FIRE_FLAME, 4.5, 36);
     spawnRing(at.clone().add(0, 1.5, 0), Particle.WITCH, 3.0, 24);
     for (Player player : nearbyPlayers(BAR_RANGE)) {
-      player.sendMessage("§9[Moonfall] §5The Moonwarden roars — Phase " + (number + 1) + "!");
+      MoonfallText.send(player, "moonfallBossPhase", "boss", "@" + bossKeyName(), "phase", number + 1);
       player.playSound(player.getLocation(), Sound.ENTITY_WITHER_AMBIENT, 0.8f, 0.6f);
       player.playSound(player.getLocation(), Sound.ENTITY_WARDEN_ROAR, 0.5f, 0.8f);
     }
     boss.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 20 * 600, number - 1, false, false));
-    for (int i = 0; i < MoonfallConfig.bossAddsPerPhase(); i++) {
+    int count = MoonfallConfig.bossAddsPerPhase() + (empowered ? MoonfallConfig.empoweredAdds() : 0);
+    for (int i = 0; i < count; i++) {
       Location around = at.clone().add(Math.cos(i * 2.1) * 3.2, 0, Math.sin(i * 2.1) * 3.2);
       Zombie add = boss.getWorld().spawn(around, Zombie.class,
           CreatureSpawnEvent.SpawnReason.CUSTOM, true,
           spawned -> spawned.getPersistentDataContainer().set(addKey(), PersistentDataType.BYTE, (byte) 1));
       add.setPersistent(false);
       add.setBaby(false);
-      add.setCustomName("§8Lunar Shade");
+      add.setCanPickupItems(false); // it must not walk off with the gear of a dead player
+      add.setCustomName("§8" + MoonfallText.server("moonfallShade"));
       add.setCustomNameVisible(true);
       equipShade(add);
       ADDS.add(add.getUniqueId());
@@ -431,7 +480,7 @@ public final class MoonfallBoss implements Listener {
     eq.setItemInMainHandDropChance(0f);
   }
 
-  /** Ends the fight without rewards: the boss and its bar are removed. */
+  /** Ends the fight without rewards: the boss and its bar are removed. The reason is a text key. */
   public static void cancel(String reason) {
     LivingEntity ended = boss;
     boss = null;
@@ -440,21 +489,27 @@ public final class MoonfallBoss implements Listener {
       bar.removeAll();
       bar = null;
     }
-    if (ended != null && !ended.isDead()) {
+    if (ended != null) {
+      Set<Player> told = new HashSet<>();
       for (Player player : ended.getWorld().getPlayers()) {
         if (player.getLocation().distanceSquared(ended.getLocation()) <= BAR_RANGE * BAR_RANGE) {
-          player.sendMessage("§9[Moonfall] §f" + reason);
+          told.add(player);
         }
       }
-      ended.remove();
-    }
-    for (UUID addId : ADDS) {
-      Entity add = Bukkit.getEntity(addId);
-      if (add != null && !add.isDead()) {
-        add.remove();
+      for (UUID id : LEDGER.fighters()) { // also those who died or left during the fight
+        Player player = Bukkit.getPlayer(id);
+        if (player != null) {
+          told.add(player);
+        }
+      }
+      for (Player player : told) {
+        MoonfallText.send(player, reason);
+      }
+      if (!ended.isDead()) {
+        ended.remove();
       }
     }
-    ADDS.clear();
+    removeAdds();
     LEDGER.clear();
   }
 
@@ -465,6 +520,25 @@ public final class MoonfallBoss implements Listener {
   void onBossProjectileExplode(EntityExplodeEvent e) {
     if (e.getEntity().getPersistentDataContainer().has(projectileKey(), PersistentDataType.BYTE)) {
       e.blockList().clear();
+    }
+  }
+
+  /** The health the server does not allow makes the boss tougher instead. */
+  @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+  void onBossHurt(org.bukkit.event.entity.EntityDamageEvent e) {
+    if (damageTaken < 1.0 && boss != null
+        && e.getEntity().getUniqueId().equals(boss.getUniqueId())) {
+      e.setDamage(e.getDamage() * damageTaken);
+    }
+  }
+
+  /** An empowered Moonwarden hits harder with everything: sword, shockwave and bolts. */
+  @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+  void onBossHits(EntityDamageByEntityEvent e) {
+    if (empowered && boss != null && (e.getDamager().getUniqueId().equals(boss.getUniqueId())
+        || e.getDamager().getPersistentDataContainer()
+        .has(projectileKey(), PersistentDataType.BYTE))) {
+      e.setDamage(e.getDamage() * MoonfallConfig.empoweredDamage());
     }
   }
 
@@ -498,18 +572,23 @@ public final class MoonfallBoss implements Listener {
     long cooldown = MoonfallConfig.bossRewardCooldownMinutes() * 60_000L;
     for (UUID id : LEDGER.eligible(MoonfallConfig.bossMinShare())) {
       Player player = Bukkit.getPlayer(id);
+      MoonfallProgress.addKill(id, player != null ? player.getName()
+          : Bukkit.getOfflinePlayer(id).getName());
+      if (player != null) {
+        MoonfallGoals.reach(player, MoonfallGoals.Goal.FIRST_KILL);
+      }
       if (player == null || !player.isOnline() || !world.equals(player.getWorld())) {
         continue;
       }
       long left = MoonfallBossRules.cooldownLeft(now, MoonfallProgress.bossRewardAt(id), cooldown);
       if (left > 0) {
-        player.sendMessage("§9[Moonfall] §fThe Moonwarden falls. Its reward is spent for "
-            + (left / 60_000 + 1) + " more minute(s).");
+        MoonfallText.send(player, "moonfallBossSpent", "minutes", left / 60_000 + 1);
         continue;
       }
       MoonfallProgress.setBossRewardAt(id, now);
-      giveRewards(player);
+      giveRewards(player, empowered ? MoonfallConfig.empoweredRewards() : 1);
     }
+    MoonfallProgress.save(); // a crash must not give the reward a second time
     MoonfallManager.setLastBossKill(now);
     boss = null;
     shockwaveCharging = false;
@@ -517,20 +596,30 @@ public final class MoonfallBoss implements Listener {
       bar.removeAll();
       bar = null;
     }
-    ADDS.clear();
+    removeAdds();
     LEDGER.clear();
   }
 
-  private static void giveRewards(Player player) {
-    give(player, MoonfallItems.shard(Math.max(1, MoonfallConfig.bossRewardShards())),
+  private static void removeAdds() {
+    for (UUID addId : ADDS) {
+      Entity add = Bukkit.getEntity(addId);
+      if (add != null && !add.isDead()) {
+        add.remove();
+      }
+    }
+    ADDS.clear();
+  }
+
+  private static void giveRewards(Player player, int times) {
+    give(player, MoonfallItems.shard(Math.max(1, MoonfallConfig.bossRewardShards() * times)),
         MoonfallConfig.bossRewardShards() > 0);
-    give(player, MoonfallItems.resin(Math.max(1, MoonfallConfig.bossRewardResin())),
+    give(player, MoonfallItems.resin(Math.max(1, MoonfallConfig.bossRewardResin() * times)),
         MoonfallConfig.bossRewardResin() > 0);
     if (MoonfallConfig.bossRewardExp() > 0) {
-      player.giveExp(MoonfallConfig.bossRewardExp());
+      player.giveExp(MoonfallConfig.bossRewardExp() * times);
     }
     List<String> extras = new ArrayList<>();
-    int skillExp = MoonfallConfig.bossRewardSkillExp();
+    int skillExp = MoonfallConfig.bossRewardSkillExp() * times;
     if (skillExp > 0) {
       int first = skillExp / 3;
       int second = (skillExp - first) / 2;
@@ -547,19 +636,21 @@ public final class MoonfallBoss implements Listener {
           stats.changeEXP("agility", third);
         }
       });
-      extras.add("+" + skillExp + " combat skill XP");
+      extras.add(MoonfallText.text(player, "moonfallSpoilXp", "amount", skillExp));
     }
-    int globalTokens = MoonfallConfig.bossRewardGlobalTokens();
+    int globalTokens = MoonfallConfig.bossRewardGlobalTokens() * times;
     if (globalTokens > 0) {
       new ChangeStats(player).increaseTokens("global", "global", globalTokens);
-      extras.add("+" + globalTokens + " Global Token" + (globalTokens == 1 ? "" : "s"));
+      extras.add(MoonfallText.text(player, "moonfallSpoilToken", "amount", globalTokens));
     }
     if (MoonfallConfig.bossRewardEnchantedBook()) {
-      give(player, randomRareBook(), true);
-      extras.add("a rare Enchanted Book");
+      for (int i = 0; i < times; i++) {
+        give(player, randomRareBook(), true);
+      }
+      extras.add(times + "x " + MoonfallText.text(player, "moonfallSpoilBook"));
     }
     String detail = extras.isEmpty() ? "" : " §7(" + String.join(", ", extras) + ")";
-    player.sendMessage("§9[Moonfall] §5The Moonwarden falls! §fClaim your spoils." + detail);
+    MoonfallText.raw(player, MoonfallText.text(player, "moonfallBossFalls") + detail);
     player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
   }
 
@@ -592,29 +683,44 @@ public final class MoonfallBoss implements Listener {
     if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getHand() != EquipmentSlot.HAND
         || e.getClickedBlock() == null || !MoonfallConfig.bossEnabled()
         || !MoonfallManager.isMoonfall(e.getClickedBlock().getWorld())
-        || !e.getClickedBlock().getType().name().equalsIgnoreCase(MoonfallConfig.bossAltarBlock())
         || !MoonfallStructures.isArenaAltar(e.getClickedBlock())) {
       return;
     }
     e.setUseInteractedBlock(Event.Result.DENY);
     Player player = e.getPlayer();
     int cost = MoonfallConfig.bossAltarShards();
+    int resin = MoonfallConfig.empoweredResin();
+    boolean strong = resin > 0 && player.isSneaking();
     ItemStack hand = player.getInventory().getItemInMainHand();
     if (cost > 0 && (!MoonfallItems.isShard(hand) || hand.getAmount() < cost)) {
-      player.sendMessage("§9[Moonfall] §fThe altar wants " + cost
-          + " " + MoonfallItems.shardMaterial().name().toLowerCase().replace('_', ' ')
-          + "s, held in your hand.");
+      MoonfallText.send(player, "moonfallAltarWants", "amount", cost, "item",
+          MoonfallText.item(MoonfallItems.shardMaterial()));
+      if (resin > 0) {
+        MoonfallText.send(player, "moonfallAltarHint", "amount", resin, "item",
+            MoonfallText.item(MoonfallItems.resinMaterial()));
+      }
       return;
     }
-    String problem = spawn(e.getClickedBlock().getLocation().add(0.5, 2.0, 0.5), false);
+    boolean free = player.getGameMode() == GameMode.CREATIVE;
+    if (strong && !free
+        && MoonfallItems.count(player, MoonfallItems.resinMaterial()) < resin) {
+      MoonfallText.send(player, "moonfallAltarHint", "amount", resin, "item",
+          MoonfallText.item(MoonfallItems.resinMaterial()));
+      return;
+    }
+    String problem = spawn(e.getClickedBlock().getLocation().add(0.5, 2.0, 0.5), player, false,
+        strong);
     if (problem != null) {
-      player.sendMessage("§9[Moonfall] §f" + problem);
+      MoonfallText.raw(player, problem);
       return;
     }
     // pay only after the boss really woke up
     if (cost > 0 && player.getGameMode() != GameMode.CREATIVE) {
       hand.setAmount(hand.getAmount() - cost);
       player.getInventory().setItemInMainHand(hand.getAmount() <= 0 ? null : hand);
+    }
+    if (strong && !free) {
+      MoonfallItems.take(player, MoonfallItems.resinMaterial(), resin);
     }
   }
 

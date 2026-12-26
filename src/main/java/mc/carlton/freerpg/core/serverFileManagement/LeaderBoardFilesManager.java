@@ -11,6 +11,7 @@ import mc.carlton.freerpg.FreeRPG;
 import mc.carlton.freerpg.core.info.player.Leaderboards;
 import mc.carlton.freerpg.core.info.player.PlayerLeaderboardStat;
 import org.apache.logging.log4j.Level;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
 
@@ -28,24 +29,19 @@ public class LeaderBoardFilesManager {
   }
 
   public void writeOutPlayerLeaderBoardFile() {
-    synchronized (mc.carlton.freerpg.core.serverFileManagement.SaveLock.LOCK) {
-      writeOutPlayerLeaderBoardFileUnlocked();
-    }
-  }
-
-  private void writeOutPlayerLeaderBoardFileUnlocked() {
     //Each time we write the leaderboard file, we want to make the yaml config from scratch so we don't include
     //Player's whose files have been deleted. They could linger and mess up rankings order (probably not, but let's be safe,
     // as it costs no extra computation)
     YamlConfiguration newYamlConfiguration = new YamlConfiguration();
     HashSet<UUID> allPlayerUUIDs = getHashSetOfAllPlayerUUIDs();
     Leaderboards leaderboards = new Leaderboards();
-    leaderboards.removeForbiddenUUIDs(
-        allPlayerUUIDs); //Get rid of players no longer stored in player files
+    if (allPlayerUUIDs != null) {
+      leaderboards.removeForbiddenUUIDs(
+          allPlayerUUIDs); //Get rid of players no longer stored in player files
+    }
     Map<String, ArrayList<PlayerLeaderboardStat>> allLeaderboards = leaderboards.getLeaderboards();
     for (String skillName : allLeaderboards.keySet()) {
-      ArrayList<PlayerLeaderboardStat> leaderboard = new ArrayList<>(allLeaderboards.get(
-          skillName)); //We copy here to avoid concurrent modification exception
+      ArrayList<PlayerLeaderboardStat> leaderboard = allLeaderboards.get(skillName); //A copy
       newYamlConfiguration.createSection(skillName);
       if (skillName.equalsIgnoreCase("global")) {
         for (int i = 0; i < leaderboard.size(); i++) {
@@ -78,18 +74,22 @@ public class LeaderBoardFilesManager {
       }
     }
     try {
-      newYamlConfiguration.save(leaderBoardsYML);
+      SafeYaml.save(newYamlConfiguration, leaderBoardsYML);
     } catch (IOException e) {
       FreeRPG.log(Level.ERROR, e.getMessage());
     }
   }
 
+  /** Null when the folder cannot be read, which does not mean that there are no players. */
   public HashSet<UUID> getHashSetOfAllPlayerUUIDs() {
     // ATTENTION
     // THIS NEEDS TO BE CHANGED WHEN MYSQL SUPPORT IS ADDED
     // OTHERWISE, LEADERBOARD STATS WILL NOT SAVE PROPERLY
     File userdata = new File(plugin.getDataFolder(), File.separator + "PlayerDatabase");
     File[] allUsers = userdata.listFiles();
+    if (allUsers == null) {
+      return null;
+    }
     HashSet<UUID> allPlayerUUIDs = new HashSet<>();
     for (File userFile : allUsers) {
       PlayerFilesManager.uuidOf(userFile).ifPresent(allPlayerUUIDs::add);
@@ -98,34 +98,46 @@ public class LeaderBoardFilesManager {
   }
 
   public void readInLeaderBoardFile() {
-    YamlConfiguration leaderboardsConfig = YamlConfiguration.loadConfiguration(leaderBoardsYML);
+    YamlConfiguration leaderboardsConfig = SafeYaml.load(leaderBoardsYML);
+    if (leaderboardsConfig.getKeys(false).isEmpty()) {
+      createLeaderBoardFile(true); //Damaged without a good copy: build it again from the player files
+      return;
+    }
     Leaderboards leaderboards = new Leaderboards();
     for (String skillName : leaderboardsConfig.getKeys(false)) {
-      for (String playerRank : leaderboardsConfig.getConfigurationSection(skillName)
-          .getKeys(false)) {
-        String rankKey = skillName + "." + playerRank;
+      ConfigurationSection ranks = leaderboardsConfig.getConfigurationSection(skillName);
+      if (ranks == null) {
+        continue;
+      }
+      for (String playerRank : ranks.getKeys(false)) {
+        UUID playerUUID = parseUUID(ranks.getString(playerRank + ".UUID"));
+        String playerName = ranks.getString(playerRank + ".playerName");
+        if (playerUUID == null || playerName == null) {
+          continue; //A bad entry: the player is added again at the next login
+        }
         if (skillName.equalsIgnoreCase("global")) {
-          UUID playerUUID = UUID.fromString(leaderboardsConfig.getString(rankKey + ".UUID"));
-          String playerName = leaderboardsConfig.getString(rankKey + ".playerName");
-          int level = leaderboardsConfig.getInt(rankKey + ".level");
-          int totalExperience = leaderboardsConfig.getInt(rankKey + ".totalExperience");
-          leaderboards.addPlayerGlobalStat(playerUUID, playerName, level, totalExperience);
+          leaderboards.addPlayerGlobalStat(playerUUID, playerName,
+              ranks.getInt(playerRank + ".level"), ranks.getInt(playerRank + ".totalExperience"));
         } else if (skillName.equalsIgnoreCase("playTime")) {
-          UUID playerUUID = UUID.fromString(leaderboardsConfig.getString(rankKey + ".UUID"));
-          String playerName = leaderboardsConfig.getString(rankKey + ".playerName");
-          long totalPlayTime = leaderboardsConfig.getLong(rankKey + ".totalPlayTime");
-          leaderboards.addPlayerTimeStat(playerUUID, playerName, totalPlayTime);
+          leaderboards.addPlayerTimeStat(playerUUID, playerName,
+              ranks.getLong(playerRank + ".totalPlayTime"));
         } else {
-          UUID playerUUID = UUID.fromString(leaderboardsConfig.getString(rankKey + ".UUID"));
-          String playerName = leaderboardsConfig.getString(rankKey + ".playerName");
-          int experience = leaderboardsConfig.getInt(rankKey + ".experience");
-          leaderboards.addPlayerSkillStat(playerUUID, playerName, experience, skillName);
+          leaderboards.addPlayerSkillStat(playerUUID, playerName,
+              ranks.getInt(playerRank + ".experience"), skillName);
         }
       }
     }
     leaderboards.ensureAllSkillsForLoadedPlayers();
     leaderboards.sortAllLeaderBoards(true); //Sorts all leaderboards
     leaderboards.setLeaderboardsLoaded(true);
+  }
+
+  private static UUID parseUUID(String text) {
+    try {
+      return text == null ? null : UUID.fromString(text);
+    } catch (IllegalArgumentException e) {
+      return null;
+    }
   }
 
   public void deleteAbsentPlayersFromFile() { //This is likely best run aysnc
@@ -151,7 +163,10 @@ public class LeaderBoardFilesManager {
 
       File userdata = new File(plugin.getDataFolder(), File.separator + "PlayerDatabase");
       File[] allUsers = userdata.listFiles();
-      YamlConfiguration leaderboardConfig = YamlConfiguration.loadConfiguration(leaderBoardsYML);
+      if (allUsers == null) {
+        allUsers = new File[0];
+      }
+      YamlConfiguration leaderboardConfig = new YamlConfiguration();
       List<String> leaderboardNames = leaderboards.getLeaderboardNames();
 
       for (String skillName : leaderboardNames) {
@@ -164,6 +179,9 @@ public class LeaderBoardFilesManager {
         Object[] outputOfPlayerDataLoad = loadPlayerDataFromFile(userFile);
         YamlConfiguration playerData = (YamlConfiguration) outputOfPlayerDataLoad[0];
         UUID playerUUID = (UUID) outputOfPlayerDataLoad[1];
+        if (playerData.getString("general.username") == null) {
+          continue; //A damaged file: the player is added at the next login
+        }
         for (String skillName : leaderboardNames) {
           if (skillName.equalsIgnoreCase("global")) {
             String playerName = playerData.getString("general.username");
@@ -194,12 +212,6 @@ public class LeaderBoardFilesManager {
   }
 
   public void addDataToFile(File f, YamlConfiguration leaderboardsConfig) {
-    synchronized (SaveLock.LOCK) {
-      addDataToFileUnlocked(f, leaderboardsConfig);
-    }
-  }
-
-  private void addDataToFileUnlocked(File f, YamlConfiguration leaderboardsConfig) {
     Leaderboards leaderboards = new Leaderboards();
     List<String> leaderboardNames = leaderboards.getLeaderboardNames();
     leaderboards.sortAllLeaderBoards(true);
@@ -221,9 +233,9 @@ public class LeaderBoardFilesManager {
       }
     }
     try {
-      leaderboardsConfig.save(f);
+      SafeYaml.save(leaderboardsConfig, f);
     } catch (IOException e) {
-      e.printStackTrace();
+      FreeRPG.log(Level.ERROR, e.getMessage());
     }
   }
 

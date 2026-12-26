@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import mc.carlton.freerpg.core.serverFileManagement.SafeYaml;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -31,7 +32,7 @@ public final class PartyNotices {
     if (!file.exists()) {
       return;
     }
-    YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+    YamlConfiguration yaml = SafeYaml.load(file);
     for (String key : yaml.getKeys(false)) {
       try {
         pending.put(UUID.fromString(key), new ArrayList<>(yaml.getStringList(key)));
@@ -52,7 +53,7 @@ public final class PartyNotices {
       }
     });
     try {
-      yaml.save(file);
+      SafeYaml.save(yaml, file);
     } catch (IOException e) {
       Bukkit.getLogger().warning("Could not save partyNotices.yml: " + e.getMessage());
     }

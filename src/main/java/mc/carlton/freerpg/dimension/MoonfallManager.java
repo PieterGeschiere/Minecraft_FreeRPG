@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.stream.Stream;
+import mc.carlton.freerpg.core.serverFileManagement.SafeYaml;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -24,7 +25,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.entity.Monster;
+import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -94,6 +95,7 @@ public final class MoonfallManager {
     Bukkit.getPluginManager().registerEvents(new MoonfallBoss(), owner);
     Bukkit.getPluginManager().registerEvents(new MoonfallPortals(), owner);
     Bukkit.getPluginManager().registerEvents(new MoonfallStructures(), owner);
+    Bukkit.getPluginManager().registerEvents(new MoonfallProtection(), owner);
     if (!MoonfallConfig.enabled()) {
       problem = "disabled in moonfall.yml";
       return;
@@ -119,13 +121,14 @@ public final class MoonfallManager {
       task.cancel();
       task = null;
     }
-    MoonfallBoss.cancel("Moonfall closed.");
+    MoonfallBoss.cancel("moonfallBossVanished");
     if (world != null) {
       for (Player player : world.getPlayers()) {
         forget(player);
         teleportOut(player);
-        player.sendMessage("§9[Moonfall] §fMoonfall closed. You were sent back.");
+        MoonfallText.send(player, "moonfallClosed");
       }
+      MoonfallEffects.onChange(world, state.modifier, null);
       clearGlow(world);
     }
     for (Player player : Bukkit.getOnlinePlayers()) {
@@ -146,7 +149,7 @@ public final class MoonfallManager {
     for (Player player : Bukkit.getOnlinePlayers()) {
       MoonfallGravity.remove(player);
     }
-    MoonfallBoss.cancel("The Moonwarden is gone.");
+    MoonfallBoss.cancel("moonfallBossVanished");
     MoonfallProgress.save();
     MoonfallStructures.shutdown();
     MoonfallEffects.clear();
@@ -171,6 +174,9 @@ public final class MoonfallManager {
       return "Moonfall is not initialized.";
     }
     MoonfallConfig.load(plugin);
+    if (MoonfallConfig.lastError() != null) {
+      return "Nothing was reloaded: " + MoonfallConfig.lastError();
+    }
     if (!MoonfallConfig.enabled()) {
       boolean wasRunning = task != null;
       stop();
@@ -184,6 +190,11 @@ public final class MoonfallManager {
       resolveWorld();
     } else {
       start();
+    }
+    if (world != null) {
+      for (Enemy monster : world.getEntitiesByClass(Enemy.class)) {
+        MoonfallEffects.removeOld(monster); // the daily modifiers may just have been switched off
+      }
     }
     String what = wasRunning ? "Reloaded moonfall.yml." : "Reloaded moonfall.yml: Moonfall is now switched on.";
     return world != null ? what : what + " (" + problem + ")";
@@ -305,6 +316,8 @@ public final class MoonfallManager {
         ? "the Moonfall dimension is not loaded (is the datapack installed? restart once)" : null;
     if (world == null) {
       plugin.getLogger().warning("Moonfall: " + problem);
+    } else {
+      MoonfallLanding.restore(world);
     }
   }
 
@@ -326,7 +339,7 @@ public final class MoonfallManager {
   private static void onBeat() {
     beat++;
     if (world != null && Bukkit.getWorld(world.getUID()) == null) {
-      MoonfallBoss.cancel("The Moonwarden is gone.");
+      MoonfallBoss.cancel("moonfallBossVanished");
       world = null; // unloaded by someone else
       problem = "the Moonfall world was unloaded";
     }
@@ -344,22 +357,28 @@ public final class MoonfallManager {
         tickPlayer(player);
       }
       if (currentModifier() == MoonfallModifier.GLOWING_MOBS) {
-        for (Monster monster : world.getEntitiesByClass(Monster.class)) {
+        for (Enemy monster : world.getEntitiesByClass(Enemy.class)) {
           if (!monster.isGlowing()) {
             monster.setGlowing(true);
           }
         }
       }
       if (beat % 4 == 0) {
+        for (Player player : world.getPlayers()) {
+          MoonfallGoals.look(player);
+        }
         tickSpawns();
       }
       if (beat % 40 == 0) {
         MoonfallPortals.maintain();
+        MoonfallStructures.restoreAltars(world);
       }
       if (beat % 20 == 0) {
         showActionBar();
       }
       if (beat % 600 == 0) {
+        long old = System.currentTimeMillis() - MoonfallConfig.leaveDelaySeconds() * 1000L;
+        LAST_HURT.values().removeIf(hurt -> hurt < old);
         MoonfallProgress.save();
         MoonfallStructures.save();
       }
@@ -394,11 +413,11 @@ public final class MoonfallManager {
     }
     MoonfallModifier modifier = currentModifier();
     long seconds = ticksLeftInDay() / 20;
-    String text = "\u00a79Moonfall \u00a77| \u00a7f" + (modifier == null ? "A quiet day"
-        : modifier.displayName()) + " \u00a77| " + seconds / 60 + "m " + seconds % 60 + "s";
+    String time = seconds / 60 + "m " + seconds % 60 + "s";
     for (Player player : world.getPlayers()) {
       player.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR,
-          new net.md_5.bungee.api.chat.TextComponent(text));
+          new net.md_5.bungee.api.chat.TextComponent(MoonfallText.text(player,
+              "moonfallActionBar", "name", "@" + nameKey(modifier), "time", time)));
     }
   }
 
@@ -476,15 +495,58 @@ public final class MoonfallManager {
     rollModifier(day);
   }
 
+  static String nameKey(MoonfallModifier modifier) {
+    return modifier == null ? "moonfallQuietDay" : modifier.textKey();
+  }
+
+  static String infoKey(MoonfallModifier modifier) {
+    return nameKey(modifier) + "Info";
+  }
+
+  static List<String> savedShrines() {
+    return state.shrines;
+  }
+
+  static String savedLanding() {
+    return state.landing;
+  }
+
+  static void saveLanding(String landing) {
+    if (!state.landing.equals(landing)) {
+      state.landing = landing;
+      saveState();
+    }
+  }
+
+  static void saveShrines(List<String> shrines) {
+    if (!state.shrines.equals(shrines)) {
+      state.shrines.clear();
+      state.shrines.addAll(shrines);
+      saveState();
+    }
+  }
+
+  /** Whether this teleport would be refused: Moonfall is only entered through a portal (admins may). */
+  public static boolean refusesTeleport(Player player, Location to) {
+    return to != null && isMoonfall(to.getWorld()) && !isMoonfall(player.getWorld())
+        && !player.hasPermission("freerpg.moonfall.admin");
+  }
+
+  /** Why a player cannot use Moonfall now; only admins are told the technical reason. */
+  static String unavailable(Player player) {
+    return MoonfallText.text(player, "moonfallUnavailable")
+        + (player.hasPermission("freerpg.moonfall.admin") ? " (" + problem + ")" : "");
+  }
+
   private static void announce(MoonfallModifier modifier) {
     if (world == null) {
       return;
     }
-    String title = modifier == null ? "A quiet day" : modifier.displayName();
-    String sub = modifier == null ? "No modifier today." : modifier.description();
     for (Player player : world.getPlayers()) {
-      player.sendTitle("§9Moonfall: §f" + title, "§7" + sub, 10, 70, 20);
-      player.sendMessage("§9[Moonfall] §fToday: " + title + " §7- " + sub);
+      player.sendTitle(MoonfallText.text(player, "moonfallTitle", "name", "@" + nameKey(modifier)),
+          "§7" + MoonfallText.text(player, infoKey(modifier)), 10, 70, 20);
+      MoonfallText.send(player, "moonfallToday", "name", "@" + nameKey(modifier), "info",
+          "@" + infoKey(modifier));
       player.playSound(player.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 0.8f);
     }
   }
@@ -492,6 +554,9 @@ public final class MoonfallManager {
   // ------------------------------------------------------------------ per player
 
   private static void tickPlayer(Player player) {
+    if (player.isDead()) {
+      return; // the rescue sets the health, which must not touch a dead player
+    }
     if (player.getGameMode() == GameMode.SPECTATOR) {
       MoonfallGravity.remove(player);
       return;
@@ -543,7 +608,7 @@ public final class MoonfallManager {
     player.teleport(MoonfallLanding.arrival(world));
     // damage last, and never lethal: the rescue must not kill
     player.setHealth(Math.max(1.0, player.getHealth() - damage));
-    player.sendMessage("§9[Moonfall] §fThe fog spat you back out.");
+    MoonfallText.send(player, "moonfallFog");
   }
 
   /** Whether the player moved enough recently to count as playing (see {@link MoonfallActivity}). */
@@ -558,12 +623,13 @@ public final class MoonfallManager {
 
   static void forget(Player player) {
     UUID id = player.getUniqueId();
-    LAST_HURT.remove(id);
+    // LAST_HURT stays: logging out and in again does not end the combat delay
     BukkitTask pending = PENDING_LEAVE.remove(id);
     if (pending != null) {
       pending.cancel();
     }
     MoonfallGameplay.forget(player);
+    MoonfallPortals.forget(player);
   }
 
   // ------------------------------------------------------------------ enter and leave
@@ -588,26 +654,32 @@ public final class MoonfallManager {
    */
   public static String enter(Player player, Location returnSpot) {
     if (world == null) {
-      return "Moonfall is not available: " + problem;
+      return unavailable(player);
     }
     if (isMoonfall(player.getWorld())) {
-      return "You are already in Moonfall.";
+      return MoonfallText.text(player, "moonfallAlreadyInside");
     }
     long now = System.currentTimeMillis();
     long cooldown = MoonfallConfig.entryCooldownSeconds() * 1000L;
     Long last = ENTERED.get(player.getUniqueId());
     if (last != null && now - last < cooldown && !player.hasPermission("freerpg.moonfall.admin")) {
-      return "Wait " + ((cooldown - (now - last)) / 1000 + 1) + "s before entering again.";
+      return MoonfallText.text(player, "moonfallEntryWait", "seconds",
+          (cooldown - (now - last)) / 1000 + 1);
     }
-    ENTERED.put(player.getUniqueId(), now);
-    MoonfallProgress.setReturn(player.getUniqueId(),
-        returnSpot != null ? returnSpot : player.getLocation());
+    Location back = returnSpot != null ? returnSpot : player.getLocation();
+    boolean entered;
     ENTRY_ALLOWED.add(player.getUniqueId());
     try {
-      player.teleport(MoonfallLanding.arrival(world));
+      entered = player.teleport(MoonfallLanding.arrival(world));
     } finally {
       ENTRY_ALLOWED.remove(player.getUniqueId());
     }
+    if (!entered) {
+      return MoonfallText.text(player, "moonfallEntryStopped"); // costs no cooldown
+    }
+    ENTERED.put(player.getUniqueId(), now);
+    MoonfallProgress.setReturn(player.getUniqueId(), back);
+    MoonfallGoals.reach(player, MoonfallGoals.Goal.FIRST_ENTRY);
     return null;
   }
 
@@ -619,7 +691,7 @@ public final class MoonfallManager {
   /** Leave Moonfall; waits a few seconds after recent damage. Returns a message for the player. */
   public static String leave(Player player) {
     if (!isMoonfall(player.getWorld())) {
-      return "You are not in Moonfall.";
+      return MoonfallText.text(player, "moonfallNotInside");
     }
     UUID id = player.getUniqueId();
     long delay = MoonfallConfig.leaveDelaySeconds() * 1000L;
@@ -633,10 +705,10 @@ public final class MoonfallManager {
       return null;
     }
     if (PENDING_LEAVE.containsKey(id)) {
-      return "You are already leaving in " + (wait / 1000 + 1) + "s.";
+      return MoonfallText.text(player, "moonfallLeaveWaiting", "seconds", wait / 1000 + 1);
     }
     scheduleLeave(player, wait, delay);
-    return "You were in combat. Leaving in " + (wait / 1000 + 1) + "s.";
+    return MoonfallText.text(player, "moonfallLeaveCombat", "seconds", wait / 1000 + 1);
   }
 
   private static long remainingCombatWait(UUID id, long delayMs) {
@@ -675,7 +747,7 @@ public final class MoonfallManager {
     if ((wanted != null && wanted.equals(at.getKey()))
         || at.getName().equalsIgnoreCase(MoonfallConfig.worldName())) {
       teleportOut(player);
-      player.sendMessage("§9[Moonfall] §fMoonfall is closed. You were sent back.");
+      MoonfallText.send(player, "moonfallClosed");
     }
   }
 
@@ -688,7 +760,7 @@ public final class MoonfallManager {
   // ------------------------------------------------------------------ glow
 
   private static void clearGlow(World target) {
-    for (Monster monster : target.getEntitiesByClass(Monster.class)) {
+    for (Enemy monster : target.getEntitiesByClass(Enemy.class)) {
       monster.setGlowing(false);
     }
   }
@@ -712,13 +784,13 @@ public final class MoonfallManager {
 
   private static MoonfallState loadState() {
     File file = stateFile();
-    return file.exists() ? MoonfallState.fromYaml(YamlConfiguration.loadConfiguration(file))
+    return file.exists() ? MoonfallState.fromYaml(SafeYaml.load(file))
         : new MoonfallState();
   }
 
   static void saveState() {
     try {
-      state.toYaml().save(stateFile());
+      SafeYaml.save(state.toYaml(), stateFile());
     } catch (IOException e) {
       plugin.getLogger().log(Level.WARNING, "Moonfall: could not save the state", e);
     }

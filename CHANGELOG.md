@@ -45,6 +45,25 @@
 - **The Moonwarden**: a multi-phase boss called at a Moon Arena altar with shards, featuring Lunar Shockwave,
   Shadow Leap, arena-safe Lunar Wither Bolts, Lunar Shade adds, a boss bar, and configurable vanilla + FreeRPG
   rewards (combat skill XP, Global Tokens, rare Enchanted Books) with a per-player cooldown.
+- Arenas are only built where the land fits: at least three gates open onto walkable ground, with stairs where needed.
+- Each of the five arena biomes has arenas in its own stone and colours, with a paler, better lit fighting floor.
+- The land around arenas and ruins is shaped into a slope and trees that hide them are removed (never where a player
+  built something). Ruins open towards the most level side. Arena gates above a deep drop get a railing.
+- The landing shrine is built on open, walkable land near `landing.x`/`landing.z` instead of always at the same height,
+  where it was often inside a mountain (`landing.findLand`). `/frpg moonfall landing find` moves an existing one.
+- The return portal on the landing shrine is 3 wide in a frame of 5, so it stands in the middle. Existing shrines are
+  changed when the server starts.
+- The Moonwarden returns to its altar when it is lured away, answers ranged attacks from the first phase and
+  warns longer before a shockwave. It cannot be called on Peaceful. **Empowered Moonwarden**: sneak and pay resin for
+  a harder fight with double rewards.
+- **Ruins** with a loot chest in the ten biomes without arenas; the loot list is in `moonfall.yml`.
+- **Resin compass**: right-click resin to find an arena you have not visited.
+- **Goals and leaderboard**: `/frpg moonfall progress` and `/frpg moonfall top`.
+- Moonfall texts are in `languages.yml`, in every language.
+- Twins and Lunar Shades no longer pick up items (gear of dead players could be deleted) and give no skill experience
+  or souls. Slimes take part in the daily modifiers and drop shards.
+- A party teleport into Moonfall is refused with a message and costs no cooldown.
+- Old landing shrines stay protected and keep a working portal after `landing.x/y/z` is changed.
 - Reduced healing, no beds, optional monster spawning around active players, extra elites and
   `/frpg moonfall` commands (including `/frpg moonfall reload`). Moonfall adds no quests of its own: kills
   there count for the normal quests.

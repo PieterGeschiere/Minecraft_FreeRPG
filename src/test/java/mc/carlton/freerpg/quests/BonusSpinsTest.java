@@ -69,4 +69,21 @@ class BonusSpinsTest {
     assertFalse(spins.consume(b));
     assertTrue(spins.consume(a));
   }
+
+  @Test
+  void aDamagedFileFallsBackToTheLastGoodCopy() throws Exception {
+    UUID player = UUID.randomUUID();
+    BonusSpins spins = new BonusSpins(file());
+    spins.add(player, 2);
+    spins.add(player, 1);
+    Files.writeString(file().toPath(), "not: [valid");
+    assertEquals(2, new BonusSpins(file()).count(player));
+  }
+
+  @Test
+  void oneBadEntryDoesNotLoseTheOthers() throws Exception {
+    UUID player = UUID.randomUUID();
+    Files.writeString(file().toPath(), "spins:\n  nobody: 4\n  " + player + ": 3\n");
+    assertEquals(3, new BonusSpins(file()).count(player));
+  }
 }

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Random;
 import mc.carlton.freerpg.elites.RewardCooldown;
 import mc.carlton.freerpg.utils.game.ExpFarmTracker;
+import mc.carlton.freerpg.utils.game.ExtraDamage;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -49,6 +50,9 @@ public final class MutatorCombatListener implements Listener {
 
   @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
   void onDamage(EntityDamageByEntityEvent e) {
+    if (ExtraDamage.isActive()) {
+      return; // bonus damage of a perk is made from a hit that was already multiplied
+    }
     if (!(e.getEntity() instanceof LivingEntity victim)
         || !MutatorNightEvent.isActive(Mutator.GLASS_CANNON, victim.getWorld())) {
       return;

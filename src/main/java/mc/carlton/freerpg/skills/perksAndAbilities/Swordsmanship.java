@@ -13,6 +13,7 @@ import mc.carlton.freerpg.core.info.player.PlayerStats;
 import mc.carlton.freerpg.utils.game.ActionBarMessages;
 import mc.carlton.freerpg.utils.game.ExpFarmTracker;
 import mc.carlton.freerpg.utils.game.LanguageSelector;
+import mc.carlton.freerpg.utils.game.ExtraDamage;
 import mc.carlton.freerpg.utils.game.PerkEffects;
 import mc.carlton.freerpg.utils.game.TrackItem;
 import mc.carlton.freerpg.utils.globalVariables.EntityGroups;
@@ -213,16 +214,21 @@ public class Swordsmanship extends Skill {
       new BukkitRunnable() {
         @Override
         public void run() {
-          if (!entity.isDead()) {
+          if (!entity.isDead() && p.isOnline()) {
             LivingEntity aliveEntity = (LivingEntity) entity;
             double hpRemaining = aliveEntity.getHealth();
             Vector knockback = aliveEntity.getVelocity();
+            int immunity = aliveEntity.getNoDamageTicks();
+            double extra = aliveEntity instanceof Player ? 2
+                : Math.min(damage * 0.5, hpRemaining - 1);
             aliveEntity.setNoDamageTicks(0);
+            if (!ExtraDamage.hit(aliveEntity, extra, p)) {
+              aliveEntity.setNoDamageTicks(immunity);
+              return; //Protected: party member, no-PvP region, ...
+            }
             if (aliveEntity instanceof Player) {
-              aliveEntity.damage(2);
               increaseStats.changeEXP(skillName, expMap.get("doubleHitActivate"));
             } else {
-              aliveEntity.damage(Math.min(damage * 0.5, hpRemaining - 1));
               increaseStats.changeEXP(skillName,
                   (int) Math.round(damage * expMap.get("doubleHit_EXPperDamagePointDone")));
             }

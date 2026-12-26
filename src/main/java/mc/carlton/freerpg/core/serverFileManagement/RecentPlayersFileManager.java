@@ -1,12 +1,11 @@
 package mc.carlton.freerpg.core.serverFileManagement;
 
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import mc.carlton.freerpg.FreeRPG;
 import mc.carlton.freerpg.core.info.server.RecentLogouts;
@@ -21,20 +20,57 @@ public class RecentPlayersFileManager {
     RecentLogouts recentLogouts = new RecentLogouts();
     ArrayList<UUID> lastLogoutUUIDs = recentLogouts.getLastLogouts();
     File f = recentPlayersDat;
-    String path = f.getPath();
     if (f.exists()) {
-      try (BufferedReader fileReader = new BufferedReader(new FileReader(path))) {
-        String line = fileReader.readLine();
-        while (line != null) {
-          UUID playerUUID = UUID.fromString(line);
-          lastLogoutUUIDs.add(playerUUID);
-          line = fileReader.readLine();
-        }
+      try {
+        lastLogoutUUIDs.addAll(read(f));
         recentLogouts.setLastLogouts(lastLogoutUUIDs);
       } catch (IOException error) {
         FreeRPG.log(Level.ERROR, error.getMessage());
       }
     }
+  }
+
+  /** Reads the player ids. Damaged lines are skipped: this list only speeds up loading. */
+  static List<UUID> read(File file) throws IOException {
+    List<UUID> uuids = new ArrayList<>();
+    int damaged = 0;
+    String content = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+    for (String line : content.split("\\R")) {
+      String text = line.trim();
+      if (text.isEmpty()) {
+        continue;
+      }
+      UUID uuid = parse(text);
+      if (uuid == null) {
+        damaged++;
+      } else if (!uuids.contains(uuid)) {
+        uuids.add(uuid);
+      }
+    }
+    if (damaged > 0) {
+      FreeRPG.log(Level.WARN, "[FreeRPG] Skipped " + damaged + " damaged line(s) in "
+          + file.getPath());
+    }
+    return uuids;
+  }
+
+  /** The id, or null. UUID.fromString also accepts ids that were cut off, those are damaged too. */
+  private static UUID parse(String text) {
+    try {
+      UUID uuid = UUID.fromString(text);
+      return uuid.toString().equalsIgnoreCase(text) ? uuid : null;
+    } catch (IllegalArgumentException e) {
+      return null;
+    }
+  }
+
+  static void write(File file, List<UUID> uuids) throws IOException {
+    StringBuilder content = new StringBuilder();
+    for (UUID uuid : uuids) {
+      content.append(uuid).append('\n');
+    }
+    SafeYaml.writeAtomically(file.getAbsoluteFile().toPath(),
+        content.toString().getBytes(StandardCharsets.UTF_8));
   }
 
   public void writeRecentPlayers() {
@@ -47,16 +83,10 @@ public class RecentPlayersFileManager {
     File f = recentPlayersDat;
     RecentLogouts recentLogouts = new RecentLogouts();
     ArrayList<UUID> lastLogouts = new ArrayList<>(recentLogouts.getLastLogouts()); //We copy here to avoid concurrent modification exception
-    String path = f.getPath();
-    if (f.exists()) {
-      try (BufferedWriter fileWriter = new BufferedWriter(new FileWriter(path, false))) {
-        for (UUID playerUUID : lastLogouts) {
-          fileWriter.write(playerUUID.toString());
-          fileWriter.write("\n");
-        }
-      } catch (IOException error) {
-        FreeRPG.log(Level.ERROR, error.getMessage());
-      }
+    try {
+      write(f, lastLogouts);
+    } catch (IOException error) {
+      FreeRPG.log(Level.ERROR, error.getMessage());
     }
   }
 

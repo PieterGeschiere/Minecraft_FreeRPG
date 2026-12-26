@@ -201,7 +201,7 @@ public class MainMenuCommand implements SubCommand {
         int totalPassiveTokens = getTotalPassiveTokens(p);
         int globalTokens = pStat.get("global").get(1).intValue();
         String playTimeString = timeStats.getPlayerPlayTimeString();
-        double personalMultiplier = (double) pStat.get("global").get(23);
+        double personalMultiplier = pStat.get("global").get(23).doubleValue();
         int souls = (int) pStat.get("global").get(20);
 
         item.addStatistic(lang.getString("totalPlayTime"), playTimeString);

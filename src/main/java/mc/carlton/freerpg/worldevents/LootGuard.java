@@ -25,6 +25,14 @@ public final class LootGuard {
     return dropChance >= 1.0f;
   }
 
+  /** Takes the loot and exp off a death, but leaves what the mob carried for whoever lost it. */
+  public static void keepOnlyCarried(org.bukkit.event.entity.EntityDeathEvent e) {
+    List<ItemStack> carried = split(e.getDrops(), stickyEquipment(e.getEntity())).sticky();
+    e.getDrops().clear();
+    e.getDrops().addAll(carried);
+    e.setDroppedExp(0);
+  }
+
   /** The worn and held items of the mob that it will certainly drop. */
   static List<ItemStack> stickyEquipment(LivingEntity mob) {
     List<ItemStack> sticky = new ArrayList<>();

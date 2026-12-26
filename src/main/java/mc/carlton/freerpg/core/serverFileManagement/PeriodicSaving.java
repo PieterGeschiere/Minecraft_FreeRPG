@@ -57,20 +57,26 @@ public class PeriodicSaving {
         savePlayer(p);
       }
     }
-    RecentPlayersFileManager recentPlayersFileManager = new RecentPlayersFileManager();
-    recentPlayersFileManager.writeRecentPlayers();
-    LeaderBoardFilesManager leaderBoardFilesManager = new LeaderBoardFilesManager();
-    leaderBoardFilesManager.writeOutPlayerLeaderBoardFile();
-    PlacedBlockFileManager saveBlocks = new PlacedBlockFileManager();
-    saveBlocks.writePlacedBlocks();
-    new mc.carlton.freerpg.core.serverFileManagement.BuildingBlocksFileManager().save();
+    saveStep("recent players", () -> new RecentPlayersFileManager().writeRecentPlayers());
+    saveStep("placed blocks", () -> new PlacedBlockFileManager().writePlacedBlocks());
+    saveStep("building blocks", () -> new BuildingBlocksFileManager().save());
+    saveStep("leaderboards", () -> new LeaderBoardFilesManager().writeOutPlayerLeaderBoardFile());
+  }
+
+  /** One file that cannot be saved must not stop the others. */
+  private void saveStep(String what, Runnable step) {
+    try {
+      step.run();
+    } catch (RuntimeException e) {
+      FreeRPG.log(Level.ERROR, "[FreeRPG] FAILED TO SAVE " + what + ": " + e);
+    }
   }
 
   public void savePlayer(Player p) {
     try {
       PlayerStatsLoadIn loadIn = new PlayerStatsLoadIn(p);
       loadIn.setPlayerStatsMap();
-    } catch (IOException e) {
+    } catch (IOException | RuntimeException e) {
       FreeRPG.log(Level.ERROR, "[FreeRPG] FAILED TO SAVE STATS OF PLAYER: " + p.getDisplayName());
     }
   }

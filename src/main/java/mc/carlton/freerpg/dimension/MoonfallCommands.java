@@ -25,24 +25,25 @@ public final class MoonfallCommands {
           return say(sender, "Only players can enter Moonfall.");
         }
         if (!sender.hasPermission(ADMIN)) {
-          return say(sender, "Moonfall can only be entered through a portal: light a crying "
-              + "obsidian frame with flint and steel.");
+          MoonfallText.send(player, "moonfallPortalOnly");
+          return true;
         }
-        String message = MoonfallManager.enter(player);
-        if (message != null) {
-          say(sender, message);
-        }
+        MoonfallText.raw(player, MoonfallManager.enter(player));
       }
       case "leave" -> {
         if (!(sender instanceof Player player)) {
           return say(sender, "Only players can leave Moonfall.");
         }
-        String message = MoonfallManager.leave(player);
-        if (message != null) {
-          say(sender, message);
-        }
+        MoonfallText.raw(player, MoonfallManager.leave(player));
       }
       case "status", "info" -> status(sender);
+      case "progress", "goals" -> {
+        if (!(sender instanceof Player player)) {
+          return say(sender, "Only players have progress.");
+        }
+        MoonfallGoals.show(player);
+      }
+      case "top" -> MoonfallGoals.top(sender);
       case "modifier" -> {
         if (!sender.hasPermission(ADMIN)) {
           return say(sender, "You are not allowed to do that.");
@@ -58,10 +59,11 @@ public final class MoonfallCommands {
           if (!(sender instanceof Player player)) {
             return say(sender, "Only players can spawn the Moonwarden at their location.");
           }
-          String problem = MoonfallBoss.spawn(player.getLocation(), true);
+          boolean strong = args.length > 3 && args[3].equalsIgnoreCase("empowered");
+          String problem = MoonfallBoss.spawn(player.getLocation(), player, true, strong);
           say(sender, problem == null ? "The Moonwarden wakes." : problem);
         } else if (action.equals("cancel")) {
-          MoonfallBoss.cancel("The Moonwarden was sent away.");
+          MoonfallBoss.cancel("moonfallBossSentAway");
           say(sender, "Boss fight cancelled.");
         } else {
           say(sender, MoonfallBoss.active() ? "The Moonwarden is awake." : "The Moonwarden sleeps.");
@@ -79,31 +81,58 @@ public final class MoonfallCommands {
         }
         debug(sender, args);
       }
+      case "landing" -> {
+        if (!sender.hasPermission(ADMIN)) {
+          return say(sender, "You are not allowed to do that.");
+        }
+        landing(sender, args);
+      }
       case "structure", "structures" -> {
         if (!sender.hasPermission(ADMIN)) {
           return say(sender, "You are not allowed to do that.");
         }
         structure(sender, args);
       }
-      default -> say(sender, "Use: /frpg moonfall leave | status"
-          + (sender.hasPermission(ADMIN) ? " | enter | modifier set <id> | modifier skip | boss spawn|cancel | structure | reload" : ""));
+      default -> say(sender, "Use: /frpg moonfall leave | status | progress | top"
+          + (sender.hasPermission(ADMIN) ? " | enter | modifier set <id> | modifier skip | boss spawn [empowered]|cancel | structure | landing [find] | reload" : ""));
     }
     return true;
   }
 
-  private static void status(CommandSender sender) {
-    String problem = MoonfallManager.status();
-    if (problem != null) {
-      say(sender, "Moonfall is off: " + problem);
+  /** Shows where players arrive, or moves that to better land ({@code find}). */
+  private static void landing(CommandSender sender, String[] args) {
+    if (MoonfallManager.world() == null) {
+      status(sender);
       return;
     }
-    MoonfallModifier modifier = MoonfallManager.currentModifier();
-    say(sender, "Moonfall is open.");
+    if (args.length > 2 && args[2].equalsIgnoreCase("find")) {
+      say(sender, MoonfallLanding.move(MoonfallManager.world())
+          ? "Players now arrive at a new landing shrine. The old one stays and its portal still works."
+          : "There is no better land within " + MoonfallLanding.SEARCH_REACH
+              + " blocks of landing.x and landing.z in moonfall.yml. Change those and try again.");
+    }
+    org.bukkit.Location at = MoonfallLanding.arrival(MoonfallManager.world());
+    say(sender, "Players arrive at " + at.getBlockX() + ", " + at.getBlockY() + ", " + at.getBlockZ() + ".");
+  }
+
+  private static void status(CommandSender sender) {
+    Player player = sender instanceof Player p ? p : null;
+    String problem = MoonfallManager.status();
+    if (problem != null) {
+      if (player != null) {
+        MoonfallText.raw(player, MoonfallManager.unavailable(player));
+      } else {
+        say(sender, "Moonfall is off: " + problem);
+      }
+      return;
+    }
+    say(sender, MoonfallText.text(player, "moonfallOpen"));
     if (MoonfallConfig.modifiersEnabled()) {
+      MoonfallModifier modifier = MoonfallManager.currentModifier();
       long seconds = MoonfallManager.ticksLeftInDay() / 20;
-      say(sender, "Today's modifier: "
-          + (modifier == null ? "none" : modifier.displayName() + " - " + modifier.description())
-          + " (" + seconds / 60 + "m " + seconds % 60 + "s left)");
+      say(sender, MoonfallText.text(player, "moonfallToday", "name",
+          "@" + MoonfallManager.nameKey(modifier), "info", "@" + MoonfallManager.infoKey(modifier))
+          + " (" + seconds / 60 + "m " + seconds % 60 + "s)");
     }
   }
 
@@ -152,8 +181,8 @@ public final class MoonfallCommands {
     if (action.equals("export")) {
       StructureType type = args.length > 3 ? StructureType.parse(args[3]).orElse(null) : null;
       int[] at = spot(sender, args, 4);
-      if (type == null) {
-        say(sender, "Give a structure: " + String.join(", ", structureIds()));
+      if (type == null || !type.isArena()) {
+        say(sender, "Only the arena can be exported: structure export moonArena");
       } else if (at == null) {
         say(sender, "Stand inside Moonfall, or add the coordinates: structure export <type> <x> <z>.");
       } else {
@@ -390,14 +419,16 @@ public final class MoonfallCommands {
     List<String> options = new ArrayList<>();
     boolean admin = sender.hasPermission(ADMIN);
     if (args.length == 2) {
-      options.addAll(List.of("leave", "status"));
+      options.addAll(List.of("leave", "status", "progress", "top"));
       if (admin) {
-        options.addAll(List.of("enter", "modifier", "boss", "structure", "reload", "debug"));
+        options.addAll(List.of("enter", "modifier", "boss", "structure", "landing", "reload", "debug"));
       }
     } else if (admin && args.length == 3 && args[1].equalsIgnoreCase("modifier")) {
       options.addAll(List.of("set", "skip", "info"));
     } else if (admin && args.length == 3 && args[1].equalsIgnoreCase("boss")) {
       options.addAll(List.of("spawn", "cancel", "status"));
+    } else if (admin && args.length == 3 && args[1].equalsIgnoreCase("landing")) {
+      options.add("find");
     } else if (admin && args.length == 3 && (args[1].equalsIgnoreCase("structure")
         || args[1].equalsIgnoreCase("structures"))) {
       options.addAll(List.of("list", "place", "export"));

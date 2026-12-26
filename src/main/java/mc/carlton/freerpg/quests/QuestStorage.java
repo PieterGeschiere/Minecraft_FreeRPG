@@ -2,10 +2,9 @@ package mc.carlton.freerpg.quests;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.Optional;
 import java.util.UUID;
+import mc.carlton.freerpg.core.serverFileManagement.SafeYaml;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -40,25 +39,20 @@ public final class QuestStorage {
       yaml.set(path + ".name", quest.name());
     }
     try {
-      Files.createDirectories(folder.toPath());
-      File target = fileOf(data.uuid());
-      File temp = new File(folder, target.getName() + ".tmp");
-      yaml.save(temp);
-      Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+      SafeYaml.save(yaml, fileOf(data.uuid()));
     } catch (IOException e) {
       throw new IllegalStateException("Could not save quests of " + data.uuid(), e);
     }
   }
 
-  /** Loads a player's quests. A missing, unreadable, unsupported or malformed file is empty. */
+  /** Loads a player's quests. A missing, unsupported or malformed file is empty. */
   public Optional<PlayerQuests> load(UUID uuid) {
     File file = fileOf(uuid);
     if (!file.exists()) {
       return Optional.empty();
     }
     try {
-      YamlConfiguration yaml = new YamlConfiguration();
-      yaml.load(file);
+      YamlConfiguration yaml = SafeYaml.load(file); // a damaged file is replaced by its last good copy
       if (yaml.getInt("version", -1) != VERSION) {
         return Optional.empty();
       }

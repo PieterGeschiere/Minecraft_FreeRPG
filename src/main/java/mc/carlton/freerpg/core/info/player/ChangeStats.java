@@ -32,6 +32,11 @@ import org.bukkit.scheduler.BukkitRunnable;
 
 public class ChangeStats {
 
+  /** The most tokens that can be used; tokens above it are converted. */
+  private static final int MAX_SKILL_TOKENS = 23;
+  private static final int MAX_PASSIVE_SKILL_TOKENS = 11;
+  private static final int MAX_GLOBAL_TOKENS = 10;
+
   static Map<Player, Boolean> isPlayerFlashingText = new ConcurrentHashMap<>();
   static Map<Player, Integer> playerRemoveEXPBarTaskIdMap = new ConcurrentHashMap<>();
   ArrayList<Double> multipliers;
@@ -381,7 +386,7 @@ public class ChangeStats {
     Global globalClass = new Global(p);
     String[] labels_0 = SkillRegistry.labelArrayWithGlobal();
     List<String> labels_arr = Arrays.asList(labels_0);
-    return ((double) pGlobalStats.get(23) * multipliers.get(0)) * (multipliers.get(
+    return (pGlobalStats.get(23).doubleValue() * multipliers.get(0)) * (multipliers.get(
         labels_arr.indexOf(skillName) + 1)) * (globalClass.expBoost(skillName))
         * mc.carlton.freerpg.party.PartyBuffs.xpMultiplier(p)
         * mc.carlton.freerpg.worldevents.WorldEvents.xpMultiplier(p, skillName);
@@ -408,8 +413,19 @@ public class ChangeStats {
       }
     }
     if (statsNeedToBeChanged) {
-      resetStat("global");
       String[] labels_1 = SkillRegistry.labelArray();
+      //Counting again only finds the tokens that come from levels, so remember the others
+      Map<String, int[]> extraTokens = new HashMap<>();
+      for (String label : labels_1) {
+        extraTokens.put(label, extraSkillTokens(label, pStats.get(label)));
+      }
+      ArrayList<Number> global = pStats.get("global");
+      double levelsPerGlobal = tokensInfo.get(3);
+      int oldEarned = LevelCurve.tokensGained(0, global.get(0).intValue(), levelsPerGlobal);
+      int extraGlobal = TokenCarryOver.extra(sum(global, 1, 11), oldEarned, MAX_GLOBAL_TOKENS);
+      double oldMultiplier = global.get(23).doubleValue();
+
+      resetStat("global");
       for (String label : labels_1) {
         resetStat(label); //Reset all stats
       }
@@ -417,9 +433,61 @@ public class ChangeStats {
         isResync = true; //Also for skills the player may not gain exp in right now
         changeEXP(label, expTotalMap.get(label)); //Increase experience for all stats
         isResync = false;
+        restoreExtraTokens(label, extraTokens.get(label));
       }
+      //The levels of the weapon skills count for global tokens too
+      int newEarned = LevelCurve.tokensGained(0, setTotalLevel(), levelsPerGlobal);
+      setStat("global", 1,
+          TokenCarryOver.held(newEarned, extraGlobal, MAX_GLOBAL_TOKENS));
+      setStat("global", 23, TokenCarryOver.multiplier(oldMultiplier,
+          TokenCarryOver.overflow(oldEarned, extraGlobal, MAX_GLOBAL_TOKENS),
+          TokenCarryOver.overflow(newEarned, extraGlobal, MAX_GLOBAL_TOKENS), tokensInfo.get(8)));
+      mc.carlton.freerpg.weaponskills.WeaponSkillManager.refreshPerkBonuses(p);
       LanguageSelector lang = new LanguageSelector(p);
       p.sendMessage(ChatColor.RED + lang.getString("statsUpdated"));
+    }
+  }
+
+  private static int sum(ArrayList<Number> stats, int from, int to) {
+    int total = 0;
+    for (int i = from; i <= to; i++) {
+      total += stats.get(i).intValue();
+    }
+    return total;
+  }
+
+  private static int skillTokenCap(String skillName) {
+    return SkillRegistry.isPassive(skillName) ? MAX_PASSIVE_SKILL_TOKENS : MAX_SKILL_TOKENS;
+  }
+
+  /** {skill tokens, passive tokens} the player has in this skill besides those from its levels. */
+  private int[] extraSkillTokens(String skillName, ArrayList<Number> stats) {
+    int level = stats.get(0).intValue();
+    int cap = skillTokenCap(skillName);
+    int earned = LevelCurve.tokensGained(0, level, tokensInfo.get(2));
+    int extraSkill = TokenCarryOver.extra(stats.get(3).intValue() + sum(stats, 7, 13), earned,
+        cap);
+    int converted = (int) (TokenCarryOver.overflow(earned, 0, cap) * tokensInfo.get(7));
+    int automatic = getAutoPassiveChange(0, level);
+    int extraPassive;
+    if (SkillRegistry.isPassive(skillName)) { //Converted tokens went straight into the passive
+      extraPassive = stats.get(4).intValue() - automatic - converted;
+    } else {
+      int held = stats.get(2).intValue();
+      for (int i = 4; i <= 6; i++) {
+        held += Math.max(0, stats.get(i).intValue() - automatic);
+      }
+      extraPassive = held - LevelCurve.tokensGained(0, level, tokensInfo.get(1)) - converted;
+    }
+    return new int[]{extraSkill, Math.max(0, extraPassive)};
+  }
+
+  private void restoreExtraTokens(String skillName, int[] extra) {
+    if (extra[0] > 0) {
+      increaseTokens(skillName, "skill", extra[0]);
+    }
+    if (extra[1] > 0) {
+      changeStat(skillName, SkillRegistry.isPassive(skillName) ? 4 : 2, extra[1]);
     }
   }
 
@@ -566,13 +634,8 @@ public class ChangeStats {
   }
 
   public int areSkillsMaxed(String skillName, int skillTokensGained) {
-    String[] passive_skills_0 = SkillRegistry.passiveLabels().toArray(new String[0]);
-    List<String> passiveSkills = Arrays.asList(passive_skills_0);
-    int maxSkillTokens = 23;
+    int maxSkillTokens = skillTokenCap(skillName);
     int currentSkillTotal = 0;
-    if (passiveSkills.contains(skillName)) {
-      maxSkillTokens = 11;
-    }
 
     PlayerStats pStatClass = new PlayerStats(p);
     Map<UUID, Map<String, ArrayList<Number>>> statAll = pStatClass.getData();
@@ -587,7 +650,7 @@ public class ChangeStats {
   }
 
   public int areGlobalPerksMaxed(int globalTokensGained) {
-    int maxGlobalTotal = 10;
+    int maxGlobalTotal = MAX_GLOBAL_TOKENS;
     PlayerStats pStatClass = new PlayerStats(p);
     Map<UUID, Map<String, ArrayList<Number>>> statAll = pStatClass.getData();
     Map<String, ArrayList<Number>> pStatAll = statAll.get(uuid);
@@ -693,8 +756,8 @@ public class ChangeStats {
 
     //change stat
     if (skillName.equalsIgnoreCase("global") && statIndex == 23) {
-      double originalValue = (double) pStats.get(statIndex);
-      double valueChangeDouble = (double) valueChange;
+      double originalValue = pStats.get(statIndex).doubleValue();
+      double valueChangeDouble = valueChange.doubleValue();
       pStats.set(statIndex, Math.round((originalValue + valueChangeDouble) * 100000.0) / 100000.0);
     } else {
       int originalValue = (int) pStats.get(statIndex);
@@ -717,7 +780,7 @@ public class ChangeStats {
 
     //change stat
     if (skillName.equalsIgnoreCase("global") && statIndex == 23) {
-      double newValueDouble = (double) newValue;
+      double newValueDouble = newValue.doubleValue();
       pStats.set(statIndex, newValueDouble);
     } else {
       int newValueInt = (int) newValue;
@@ -766,10 +829,11 @@ public class ChangeStats {
 
     //Calculate total Level
     for (String skillName : labels_0) {
-      totalExperience += (int) pStatAll.get(skillName).get(1);
+      totalExperience = addExp(totalExperience, (int) pStatAll.get(skillName).get(1));
     }
 
-    totalExperience += mc.carlton.freerpg.weaponskills.WeaponSkillManager.getTotalExperience(p);
+    totalExperience = addExp(totalExperience,
+        mc.carlton.freerpg.weaponskills.WeaponSkillManager.getTotalExperience(p));
 
     //set total Level
     pStats.set(29, totalExperience);

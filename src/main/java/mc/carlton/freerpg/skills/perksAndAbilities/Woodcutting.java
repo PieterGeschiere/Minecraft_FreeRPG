@@ -3,6 +3,7 @@ package mc.carlton.freerpg.skills.perksAndAbilities;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -24,8 +25,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.enchantments.Enchantment;
@@ -142,40 +141,30 @@ public class Woodcutting extends Skill {
     timers.abilityDurationTimer(skillName, duration, endMessage, coolDownEndMessage);
   }
 
-  public void getTimberLogs(Block b1, final int x1, final int y1, final int z1) {
-    if (!runMethods) {
-      return;
-    }
+  /** The logs of the tree above and around a block. The search stops just past the limit. */
+  private void getTimberLogs(Block start, int limit) {
     WorldGuardChecks BuildingCheck = new WorldGuardChecks();
     int searchSquareSize = 7;
+    timberLogs.addAll(ConnectedBlocks.find(start, Woodcutting::logNeighbours,
+        block -> logs.contains(block.getType())
+            && Math.abs(block.getX() - start.getX()) <= searchSquareSize
+            && Math.abs(block.getZ() - start.getZ()) <= searchSquareSize
+            && BuildingCheck.canBuild(p, block.getLocation()), limit));
+  }
+
+  /** The blocks next to and diagonally above a block, never the ones below. */
+  private static List<Block> logNeighbours(Block block) {
+    List<Block> neighbours = new ArrayList<>();
     for (int x = -1; x <= 1; x++) {
       for (int y = 0; y <= 1; y++) {
         for (int z = -1; z <= 1; z++) {
-          if (x == 0 && y == 0 && z == 0) {
-            continue;
-          }
-          Block b2 = b1.getRelative(x, y, z);
-          int blockX = b2.getX();
-          int blockY = b2.getY();
-          int blockZ = b2.getZ();
-          if (blockX == x1 && blockY == y1
-              && blockZ == z1) { //Makes sure the original block is never added to timberLogs
-            continue;
-          }
-          if (logs.contains(b2.getType())) {
-            if (b2.getX() > x1 + searchSquareSize || b2.getX() < x1 - searchSquareSize
-                || b2.getZ() > z1 + searchSquareSize || b2.getZ() < z1 - searchSquareSize) {
-              break;
-            } else if (!(timberLogs.contains(b2))) {
-              if (BuildingCheck.canBuild(p, b2.getLocation())) {
-                timberLogs.add(b2);
-                this.getTimberLogs(b2, x1, y1, z1);
-              }
-            }
+          if (x != 0 || y != 0 || z != 0) {
+            neighbours.add(block.getRelative(x, y, z));
           }
         }
       }
     }
+    return neighbours;
   }
 
   public void timber(Block initialBlock) {
@@ -190,19 +179,14 @@ public class Woodcutting extends Skill {
     int doubleDropsLevel = (int) pStat.get(skillName).get(5);
     int timber_plus = (int) pStat.get(skillName).get(11);
     int able_axe = (int) pStat.get(skillName).get(13);
-    getTimberLogs(initialBlock, initialBlock.getX(), initialBlock.getY(), initialBlock.getZ());
     ConfigLoad configLoad = new ConfigLoad();
     ArrayList<Integer> timberLimits = configLoad.getTimberBreakLimits();
-    if (timber_plus < 1) {
-      if (timberLogs.size() > timberLimits.get(0)) {
-        actionMessage.sendMessage(ChatColor.RED + lang.getString("treeTooBig0"));
-        return;
-      }
-    } else {
-      if (timberLogs.size() > timberLimits.get(1)) {
-        actionMessage.sendMessage(ChatColor.RED + lang.getString("treeTooBig1"));
-        return;
-      }
+    int limit = timberLimits.get(timber_plus < 1 ? 0 : 1);
+    getTimberLogs(initialBlock, limit);
+    if (timberLogs.size() > limit) {
+      actionMessage.sendMessage(ChatColor.RED + lang.getString(
+          timber_plus < 1 ? "treeTooBig0" : "treeTooBig1"));
+      return;
     }
     timberLogs.removeIf(b -> !BlockProtection.canBreak(p, b));
     int numLogs = timberLogs.size();
@@ -313,21 +297,9 @@ public class Woodcutting extends Skill {
         ItemGroups itemGroups = new ItemGroups();
         Map<Enchantment, Integer> enchantmentLevelMap = itemGroups.getEnchantmentLevelMap();
 
-        int choppingInt = 0;
-        if (hiddenKnowledgeLevel >= 5) {
-          choppingInt = 1;
-        }
-
         //Get random enchant
         List<Enchantment> keysAsArray = new ArrayList<Enchantment>(enchantmentLevelMap.keySet());
-        int randInt = rand.nextInt(keysAsArray.size() + choppingInt);
-        Enchantment randomEnchant;
-        if (randInt < keysAsArray.size()) {
-          randomEnchant = keysAsArray.get(randInt);
-        } else { //Enchantment will be chopping
-          randomEnchant = Registry.ENCHANTMENT.get(
-              new NamespacedKey(FreeRPG.getPlugin(FreeRPG.class), "chopping"));
-        }
+        Enchantment randomEnchant = keysAsArray.get(rand.nextInt(keysAsArray.size()));
 
         int randomLevel = rand.nextInt(enchantmentLevelMap.get(randomEnchant)) + 1;
         ItemStack enchantedBook = new ItemStack(Material.ENCHANTED_BOOK, 1);
@@ -336,7 +308,8 @@ public class Woodcutting extends Skill {
         enchantedBook.setItemMeta(meta);
         if (randomEnchant == Enchantment.BINDING_CURSE
             || randomEnchant == Enchantment.VANISHING_CURSE) {
-          Map<Enchantment, Integer> enchantmentLevelMapGood = enchantmentLevelMap;
+          Map<Enchantment, Integer> enchantmentLevelMapGood = new HashMap<>(
+              enchantmentLevelMap);
           enchantmentLevelMapGood.remove(Enchantment.BINDING_CURSE);
           enchantmentLevelMapGood.remove(Enchantment.VANISHING_CURSE);
           keysAsArray = new ArrayList<Enchantment>(enchantmentLevelMapGood.keySet());

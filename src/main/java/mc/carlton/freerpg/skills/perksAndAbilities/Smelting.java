@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Random;
 import mc.carlton.freerpg.FreeRPG;
 import mc.carlton.freerpg.config.ConfigLoad;
+import mc.carlton.freerpg.core.info.server.PlacedBlocksManager;
 import mc.carlton.freerpg.utils.game.FurnaceUserTracker;
 import mc.carlton.freerpg.utils.game.PerkEffects;
 import mc.carlton.freerpg.utils.globalVariables.ExpMaps;
@@ -174,6 +175,13 @@ public class Smelting extends Skill {
   }
 
   public boolean flamePick(Block block, World world, Material blockType, boolean giveEXP) {
+    return flamePick(block, world, blockType, giveEXP,
+        !new PlacedBlocksManager().isBlockTracked(block));
+  }
+
+  /** Blocks placed by a player are smelted too, but never give double drops. */
+  public boolean flamePick(Block block, World world, Material blockType, boolean giveEXP,
+      boolean natural) {
     if (!runMethods) {
       return false;
     }
@@ -194,7 +202,9 @@ public class Smelting extends Skill {
         + mc.carlton.freerpg.worldevents.WorldEvents.flamePickBonus(p);
     double chanceDoubleLogDrop = 0.0005 * doubleDropWoodcuttingLevel;
     int baseDrops = 1;
-    if (itemGroups.getOres().contains(blockType)) {
+    if (!natural) {
+      baseDrops = 1;
+    } else if (itemGroups.getOres().contains(blockType)) {
       if (chanceDoubleOreDrop > rand.nextDouble()) {
         if ((int) pStat.get("mining").get(13) > 0) {
           baseDrops *= 3;

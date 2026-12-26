@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -59,7 +60,9 @@ class MoonfallBossRulesTest {
     assertEquals(List.of(a, b), ledger.eligible(0.05));
     assertEquals(List.of(a, b, c), ledger.eligible(0.0));
     assertEquals(0.0, ledger.share(UUID.randomUUID()));
+    assertEquals(Set.of(a, b, c), ledger.fighters());
     ledger.clear();
+    assertTrue(ledger.fighters().isEmpty());
     assertEquals(0.0, ledger.share(a));
     assertTrue(ledger.eligible(0.0).isEmpty());
   }

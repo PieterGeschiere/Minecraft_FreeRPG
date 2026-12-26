@@ -9,6 +9,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import mc.carlton.freerpg.FreeRPG;
+import mc.carlton.freerpg.core.serverFileManagement.SafeYaml;
 import org.apache.logging.log4j.Level;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -66,7 +67,7 @@ public class RepairStations implements Listener {
     dataFile = new File(plugin.getDataFolder(), "stations.yml");
     stations.clear();
     if (dataFile.exists()) {
-      for (String entry : YamlConfiguration.loadConfiguration(dataFile)
+      for (String entry : SafeYaml.load(dataFile)
           .getStringList("stations")) {
         int split = entry.lastIndexOf('|');
         if (split > 0) {
@@ -185,7 +186,7 @@ public class RepairStations implements Listener {
     }
     yaml.set("stations", entries);
     try {
-      yaml.save(dataFile);
+      SafeYaml.save(yaml, dataFile);
     } catch (IOException e) {
       FreeRPG.log(Level.ERROR, "Could not save stations.yml: " + e.getMessage());
     }

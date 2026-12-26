@@ -1,5 +1,6 @@
 package mc.carlton.freerpg.dimension;
 
+import mc.carlton.freerpg.utils.game.ExtraDamage;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -36,7 +37,7 @@ public final class MoonfallListener implements Listener {
         });
     if (MoonfallManager.world() == null && MoonfallConfig.enabled()
         && player.hasPermission("freerpg.moonfall.admin")) {
-      player.sendMessage("§9[Moonfall] §cMoonfall is off: " + MoonfallManager.status());
+      player.sendMessage("§9[Moonfall] §cMoonfall is off: " + MoonfallManager.status()); // admins: English
     }
   }
 
@@ -55,15 +56,13 @@ public final class MoonfallListener implements Listener {
   /** The portal is the only way in: other teleports into Moonfall are refused (admins may). */
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   void onTeleport(PlayerTeleportEvent e) {
-    if (e.getTo() == null || e.getTo().getWorld() == null
-        || !MoonfallManager.isMoonfall(e.getTo().getWorld())
+    if (e.getTo() == null || MoonfallManager.entryAllowed(e.getPlayer())
         || (e.getFrom().getWorld() != null && MoonfallManager.isMoonfall(e.getFrom().getWorld()))
-        || MoonfallManager.entryAllowed(e.getPlayer())
-        || e.getPlayer().hasPermission("freerpg.moonfall.admin")) {
+        || !MoonfallManager.refusesTeleport(e.getPlayer(), e.getTo())) {
       return;
     }
     e.setCancelled(true);
-    e.getPlayer().sendMessage("\u00a79[Moonfall] \u00a7fMoonfall can only be entered through a portal.");
+    MoonfallText.send(e.getPlayer(), "moonfallPortalOnly");
   }
 
   @EventHandler
@@ -88,6 +87,19 @@ public final class MoonfallListener implements Listener {
     }
   }
 
+  /** Monsters that were in an unloaded chunk when the day changed lose the old day's effects now. */
+  @EventHandler
+  void onEntitiesLoad(org.bukkit.event.world.EntitiesLoadEvent e) {
+    if (!MoonfallManager.isMoonfall(e.getWorld())) {
+      return;
+    }
+    for (org.bukkit.entity.Entity entity : e.getEntities()) {
+      if (entity instanceof org.bukkit.entity.Enemy monster) {
+        MoonfallEffects.removeOld(monster);
+      }
+    }
+  }
+
   /** Reduced healing: natural regeneration from food is weaker in Moonfall. */
   @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
   void onHeal(EntityRegainHealthEvent e) {
@@ -102,7 +114,7 @@ public final class MoonfallListener implements Listener {
   void onBed(PlayerBedEnterEvent e) {
     if (MoonfallConfig.blockBeds() && MoonfallManager.isMoonfall(e.getPlayer().getWorld())) {
       e.setUseBed(org.bukkit.event.Event.Result.DENY);
-      e.getPlayer().sendMessage("§9[Moonfall] §fYou cannot sleep here.");
+      MoonfallText.send(e.getPlayer(), "moonfallNoSleep");
     }
   }
 
@@ -118,6 +130,9 @@ public final class MoonfallListener implements Listener {
   /** Glass Cannon: everybody hits harder (damage multiplier from the config). */
   @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
   void onDamage(EntityDamageByEntityEvent e) {
+    if (ExtraDamage.isActive()) {
+      return; // bonus damage of a perk is made from a hit that was already multiplied
+    }
     if (MoonfallManager.currentModifier() != MoonfallModifier.GLASS_CANNON
         || !MoonfallManager.isMoonfall(e.getEntity().getWorld())) {
       return;

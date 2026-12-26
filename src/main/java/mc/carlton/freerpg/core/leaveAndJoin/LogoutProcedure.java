@@ -32,6 +32,8 @@ public class LogoutProcedure {
   }
 
   public void playerLogout(boolean disablePlugin) throws IOException {
+    Agility.forget(p.getUniqueId()); //First, so that nothing below can skip it
+
     // The player stats have not been saved yet, so we don't want to remove the player
     PlayerStats playerStats = new PlayerStats(p);
     playerStats.setPlayerAreStatsSaved(false);

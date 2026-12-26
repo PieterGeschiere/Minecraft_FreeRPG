@@ -25,14 +25,15 @@ import org.bukkit.plugin.Plugin;
 public final class Quests {
 
   private static final long ACTION_BAR_GAP_MILLIS = 1000;
+  /** How often quest progress is saved (ticks). */
+  private static final long SAVE_TICKS = 60 * 20L;
 
   private static Plugin plugin;
   private static QuestManager manager;
   private static QuestManager partyManager;
   private static BonusSpins bonusSpins;
   private static final Map<UUID, String> partyNames = new HashMap<>();
-  private static final Map<UUID, String> partyRewardClaimedDay =
-      new java.util.concurrent.ConcurrentHashMap<>();
+  private static PartyRewardLog partyRewards;
   private static final Map<QuestPeriod, QuestManager> managers = new EnumMap<>(QuestPeriod.class);
   private static final Map<UUID, Long> lastActionBar = new HashMap<>();
 
@@ -57,6 +58,8 @@ public final class Quests {
         new QuestStorage(new File(plugin.getDataFolder(), "quests-party")),
         QuestConfig::partyPool, QuestConfig::partyQuestsPerDay, System::currentTimeMillis,
         QuestConfig::resetZone, QuestConfig::resetHour, new Random(), Quests::onPartyEvent);
+    partyRewards = new PartyRewardLog(new File(plugin.getDataFolder(), "party-quest-rewards.yml"));
+    Bukkit.getScheduler().runTaskTimer(plugin, Quests::saveProgress, SAVE_TICKS, SAVE_TICKS);
     Bukkit.getPluginManager().registerEvents(new QuestListener(), plugin);
     Bukkit.getPluginManager().registerEvents(new QuestMenu(), plugin);
     Bukkit.getPluginManager().registerEvents(new WheelMenu(), plugin);
@@ -68,9 +71,25 @@ public final class Quests {
   }
 
   public static void shutdown() {
+    saveProgress();
     lastActionBar.clear();
     partyNames.clear();
-    partyRewardClaimedDay.clear();
+  }
+
+  /** Writes the quest progress that is only in memory to the files. */
+  private static void saveProgress() {
+    List<QuestManager> all = new ArrayList<>(managers.values());
+    if (partyManager != null) {
+      all.add(partyManager);
+    }
+    for (QuestManager m : all) {
+      try {
+        m.flush();
+      } catch (RuntimeException e) {
+        plugin.getLogger().warning("Could not save quest progress, trying again later: "
+            + e.getMessage());
+      }
+    }
   }
 
   /** Re-reads quests.yml (admin command). Cached player quests are kept. */
@@ -173,7 +192,7 @@ public final class Quests {
       } else {
         String today = QuestDay.keyFor(System.currentTimeMillis(), QuestConfig.resetZone(),
             QuestConfig.resetHour());
-        if (today.equals(partyRewardClaimedDay.put(member.uuid(), today))) {
+        if (!partyRewards.claim(member.uuid(), today)) {
           continue;
         }
         WheelPrize prize = WheelRoller.rollRing(random, PrizeGiver.enchantChoices(),

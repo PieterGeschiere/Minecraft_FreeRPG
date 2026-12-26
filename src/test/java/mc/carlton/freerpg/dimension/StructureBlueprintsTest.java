@@ -23,9 +23,7 @@ class StructureBlueprintsTest {
   }
 
   @Test
-  void onlyTheBossArenaExistsAndFitsWithinBounds() {
-    assertEquals(1, StructureType.values().length);
-    assertEquals(StructureType.MOON_ARENA, StructureType.values()[0]);
+  void theBossArenaFitsWithinBounds() {
     for (long seed = 0; seed < 25; seed++) {
       Blueprint b = StructureType.MOON_ARENA.build(new Random(seed));
       assertFalse(b.cells().isEmpty(), "MOON_ARENA is empty");
@@ -74,7 +72,7 @@ class StructureBlueprintsTest {
   }
 
   @Test
-  void arenaSpawnsInOpenMoonfallBiomesAndNowhereElse() {
+  void arenaSpawnsInOpenMoonfallBiomesAndRuinsInTheOthers() {
     Random random = new Random(5);
     for (int i = 0; i < 100; i++) {
       assertEquals(Optional.of(StructureType.MOON_ARENA),
@@ -87,9 +85,9 @@ class StructureBlueprintsTest {
           StructureType.pick("moonfall:bonewash_dunes", random));
       assertEquals(Optional.of(StructureType.MOON_ARENA),
           StructureType.pick("moonfall:frostveil_heights", random));
-      assertTrue(StructureType.pick("moonfall:chainfall_reach", random).isEmpty());
-      assertTrue(StructureType.pick("moonfall:gloam_marsh", random).isEmpty());
-      assertTrue(StructureType.pick("moonfall:hushwood", random).isEmpty());
+      assertFalse(StructureType.pick("moonfall:chainfall_reach", random).orElseThrow().isArena());
+      assertFalse(StructureType.pick("moonfall:gloam_marsh", random).orElseThrow().isArena());
+      assertFalse(StructureType.pick("moonfall:hushwood", random).orElseThrow().isArena());
     }
   }
 

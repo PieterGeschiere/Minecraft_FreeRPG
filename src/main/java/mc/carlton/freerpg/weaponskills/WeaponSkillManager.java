@@ -143,6 +143,7 @@ public final class WeaponSkillManager {
     }
     try {
       SafeYaml.save(yaml, fileOf(uuid));
+      WeaponSkillBoard.remember(uuid, yaml, fileOf(uuid).lastModified());
     } catch (IOException e) {
       FreeRPG.log(Level.ERROR, "Could not save weapon skills of " + uuid + ": " + e.getMessage());
     }
@@ -172,30 +173,19 @@ public final class WeaponSkillManager {
   public static int[] getRank(Player p, WeaponSkill skill) {
     long mine = get(p, skill).getExperience();
     int higher = 0;
-    int total = 0;
-    File[] files = folder == null ? null : folder.listFiles((dir, name) -> name.endsWith(".yml"));
-    if (files != null) {
-      for (File file : files) {
-        String name = file.getName().substring(0, file.getName().length() - 4);
-        long exp;
-        if (name.equals(p.getUniqueId().toString())) {
-          continue;
-        }
-        try {
-          UUID other = UUID.fromString(name);
-          Map<WeaponSkill, WeaponSkillData> loaded = players.get(other);
-          exp = loaded != null && loaded.get(skill) != null ? loaded.get(skill).getExperience()
-              : YamlConfiguration.loadConfiguration(file).getLong(skill.getId() + ".experience", 0L);
-        } catch (IllegalArgumentException e) {
-          continue;
-        }
-        total++;
-        if (exp > mine) {
-          higher++;
-        }
+    int total = 1; // the player itself
+    for (Map.Entry<UUID, WeaponSkillBoard.Saved> other : WeaponSkillBoard.saved().entrySet()) {
+      if (other.getKey().equals(p.getUniqueId())) {
+        continue;
+      }
+      Map<WeaponSkill, WeaponSkillData> loaded = players.get(other.getKey());
+      long exp = loaded != null && loaded.get(skill) != null ? loaded.get(skill).getExperience()
+          : other.getValue().experience(skill);
+      total++;
+      if (exp > mine) {
+        higher++;
       }
     }
-    total++; // the player itself
     return new int[]{higher + 1, total};
   }
 
@@ -272,7 +262,7 @@ public final class WeaponSkillManager {
     data.setLevel(newLevel);
 
     ArrayList<Number> global = new PlayerStats(p).getPlayerData().get("global");
-    global.set(29, global.get(29).intValue() + exp);
+    global.set(29, (int) Math.min(Integer.MAX_VALUE, global.get(29).longValue() + exp));
     showExpBar(p, changeStats, skill, (int) newExperience, oldLevel, newLevel, exp,
         newLevel >= maxLevel);
     if (newLevel > oldLevel) {

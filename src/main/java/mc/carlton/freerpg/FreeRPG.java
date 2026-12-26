@@ -234,6 +234,8 @@ public final class FreeRPG extends JavaPlugin {
     getServer().getPluginManager().registerEvents(new PlayerMoveAbilityItem(), this);
     getServer().getPluginManager().registerEvents(new PlayerEnterVehicle(), this);
     getServer().getPluginManager().registerEvents(new PistonEvents(), this);
+    getServer().getPluginManager().registerEvents(
+        new mc.carlton.freerpg.events.misc.FallingBlockTracking(), this);
     getServer().getPluginManager().registerEvents(new FrpgPlayerCraftItemEventCaller(), this);
     getServer().getPluginManager().registerEvents(new FrpgAbilityItemMovedEventCaller(), this);
     getServer().getPluginManager().registerEvents(new FrpgPlayerRightClickEventCaller(), this);

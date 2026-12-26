@@ -3,6 +3,7 @@ package mc.carlton.freerpg.quests;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -41,6 +42,8 @@ public final class QuestManager {
   private final Random random;
   private final Consumer<QuestEvent> listener;
   private final Map<UUID, PlayerQuests> cache = new HashMap<>();
+  /** Players whose progress is not in the file yet. */
+  private final Set<UUID> unsaved = new HashSet<>();
 
   private final QuestPeriod period;
 
@@ -104,10 +107,39 @@ public final class QuestManager {
   }
 
   private void save(PlayerQuests data) {
+    unsaved.add(data.uuid()); // stays marked when saving fails, so it is tried again later
     storage.save(data);
+    unsaved.remove(data.uuid());
   }
 
-  /** Adds progress to every matching quest of today and tells the listener what happened. */
+  /**
+   * Saves the progress that was only kept in memory. Call this regularly and at shutdown. When a
+   * file cannot be written the others are still saved, and the first problem is thrown.
+   */
+  public synchronized void flush() {
+    RuntimeException problem = null;
+    for (UUID uuid : List.copyOf(unsaved)) {
+      PlayerQuests data = cache.get(uuid);
+      if (data == null) {
+        unsaved.remove(uuid);
+        continue;
+      }
+      try {
+        save(data);
+      } catch (RuntimeException e) {
+        problem = problem == null ? e : problem;
+      }
+    }
+    if (problem != null) {
+      throw problem;
+    }
+  }
+
+  /**
+   * Adds progress to every matching quest of today and tells the listener what happened. A
+   * finished quest is saved at once; other progress waits for {@link #flush}, because this is
+   * called for every block a player breaks.
+   */
   public void record(UUID uuid, QuestType type, Set<String> tags, int amount) {
     if (amount <= 0) {
       return;
@@ -137,7 +169,14 @@ public final class QuestManager {
         data.setSpin(SpinState.READY);
         pending.add(new QuestEvent(uuid, QuestEvent.Kind.ALL_DONE, lastFinished));
       }
-      save(data);
+      unsaved.add(uuid);
+      if (lastFinished != null) {
+        try {
+          save(data);
+        } catch (RuntimeException e) {
+          // still marked as unsaved: the next flush tries again and reports the problem
+        }
+      }
     }
     pending.forEach(listener);
   }
@@ -153,8 +192,16 @@ public final class QuestManager {
     return true;
   }
 
-  /** Forgets the cached copy (the file stays). */
+  /** Saves what is left to save and forgets the cached copy (the file stays). */
   public synchronized void forget(UUID uuid) {
+    PlayerQuests data = cache.get(uuid);
+    if (data != null && unsaved.contains(uuid)) {
+      try {
+        save(data);
+      } catch (RuntimeException e) {
+        return; // keep it in memory, the next flush tries again
+      }
+    }
     cache.remove(uuid);
   }
 

@@ -17,7 +17,7 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Monster;
+import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.inventory.EquipmentSlotGroup;
@@ -116,7 +116,7 @@ public final class MoonfallEffects {
   /** A monster spawned in Moonfall: Swift Mobs, Titan Night and Double Trouble. */
   static void onSpawn(LivingEntity mob, CreatureSpawnEvent.SpawnReason reason) {
     MoonfallModifier modifier = current();
-    if (modifier == null || !(mob instanceof Monster) || MoonfallBoss.isBossOrAdd(mob)) {
+    if (modifier == null || !(mob instanceof Enemy) || MoonfallBoss.isBossOrAdd(mob)) {
       return;
     }
     switch (modifier) {
@@ -142,9 +142,11 @@ public final class MoonfallEffects {
             RANDOM)) {
           Class<? extends org.bukkit.entity.Entity> type = mob.getType().getEntityClass();
           if (type != null && LivingEntity.class.isAssignableFrom(type)) {
-            mob.getWorld().spawn(mob.getLocation(), type.asSubclass(LivingEntity.class),
-                CreatureSpawnEvent.SpawnReason.CUSTOM, true, twin -> twin.getPersistentDataContainer()
+            LivingEntity made = mob.getWorld().spawn(mob.getLocation(),
+                type.asSubclass(LivingEntity.class), CreatureSpawnEvent.SpawnReason.CUSTOM, true,
+                twin -> twin.getPersistentDataContainer()
                     .set(key("moonfall_spawner_mob"), PersistentDataType.BYTE, (byte) 1));
+            made.setCanPickupItems(false); // it must not walk off with the gear of a dead player
           }
         }
       }
@@ -175,7 +177,7 @@ public final class MoonfallEffects {
     switch (modifier) {
       case SWIFT_MOBS -> {
         if (beat % 20 == 0) {
-          for (Monster monster : world.getEntitiesByClass(Monster.class)) {
+          for (Enemy monster : world.getEntitiesByClass(Enemy.class)) {
             onSpawn(monster, CreatureSpawnEvent.SpawnReason.CUSTOM);
           }
         }
@@ -209,7 +211,7 @@ public final class MoonfallEffects {
       }
     }
     // monsters are shaken too, so they stumble off the edges more often
-    for (Monster monster : world.getEntitiesByClass(Monster.class)) {
+    for (Enemy monster : world.getEntitiesByClass(Enemy.class)) {
       monster.setVelocity(monster.getVelocity().add(new Vector(
           (RANDOM.nextDouble() - 0.5) * strength * 2, 0.1, (RANDOM.nextDouble() - 0.5) * strength * 2)));
     }
@@ -261,11 +263,27 @@ public final class MoonfallEffects {
       return;
     }
     if (old == MoonfallModifier.SWIFT_MOBS || old == MoonfallModifier.TITAN_NIGHT) {
-      for (Monster monster : world.getEntitiesByClass(Monster.class)) {
-        removeModifier(monster, Attribute.MOVEMENT_SPEED, "moonfall_swift");
-        removeModifier(monster, Attribute.SCALE, "moonfall_titan_scale");
-        removeModifier(monster, Attribute.MAX_HEALTH, "moonfall_titan_health");
+      for (Enemy monster : world.getEntitiesByClass(Enemy.class)) {
+        strip(monster, next);
       }
+    }
+  }
+
+  /** Takes the effects of every modifier except today's off a monster. */
+  static void removeOld(Enemy monster) {
+    strip(monster, current());
+  }
+
+  private static void strip(Enemy monster, MoonfallModifier keep) {
+    if (keep != MoonfallModifier.SWIFT_MOBS) {
+      removeModifier(monster, Attribute.MOVEMENT_SPEED, "moonfall_swift");
+    }
+    if (keep != MoonfallModifier.TITAN_NIGHT) {
+      removeModifier(monster, Attribute.SCALE, "moonfall_titan_scale");
+      removeModifier(monster, Attribute.MAX_HEALTH, "moonfall_titan_health");
+    }
+    if (keep != MoonfallModifier.GLOWING_MOBS && monster.isGlowing()) {
+      monster.setGlowing(false);
     }
   }
 

@@ -2,6 +2,7 @@ package mc.carlton.freerpg.core.info.player;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -20,9 +21,55 @@ public class Leaderboards {
   static Map<String, ArrayList<PlayerLeaderboardStat>> leaderboards = new ConcurrentHashMap<>();
   static Map<UUID, Map<String, PlayerLeaderboardStat>> playerUUID_to_personalSkillLeaderboards = new ConcurrentHashMap<>();
   static Map<String, Map<String, PlayerLeaderboardStat>> playerName_to_personalSkillLeaderboards = new ConcurrentHashMap<>();
-  static boolean leaderboardsLoaded;
+  static volatile boolean leaderboardsLoaded;
   static List<String> leaderboardNames = new ArrayList<>();
   static volatile boolean leaderboardUpdating;
+  /**
+   * Guards the lists: the periodic save copies them outside the main thread while the main thread
+   * adds players and sorts. Never call other classes while holding it.
+   */
+  private static final Object LIST_LOCK = new Object();
+
+  private static void addToLeaderboard(String leaderboardName, PlayerLeaderboardStat player) {
+    synchronized (LIST_LOCK) {
+      leaderboards.get(leaderboardName).add(player);
+    }
+  }
+
+  /** Best first. The values are read once, because they can change while the list is sorted. */
+  static List<PlayerLeaderboardStat> sorted(List<PlayerLeaderboardStat> players) {
+    record Ranked(PlayerLeaderboardStat player, double value) {
+
+    }
+    List<Ranked> ranked = new ArrayList<>();
+    for (PlayerLeaderboardStat player : players) {
+      Number value = player.get_sortedStat();
+      ranked.add(new Ranked(player, value == null ? 0 : value.doubleValue()));
+    }
+    ranked.sort(Comparator.comparingDouble(Ranked::value).reversed());
+    List<PlayerLeaderboardStat> result = new ArrayList<>();
+    for (Ranked entry : ranked) {
+      result.add(entry.player());
+    }
+    return result;
+  }
+
+  private static void sortList(String leaderboardName) {
+    synchronized (LIST_LOCK) {
+      ArrayList<PlayerLeaderboardStat> leaderboard = leaderboards.get(leaderboardName);
+      if (leaderboard != null) {
+        List<PlayerLeaderboardStat> sorted = sorted(leaderboard);
+        leaderboard.clear();
+        leaderboard.addAll(sorted);
+      }
+    }
+  }
+
+  private static int positionOf(PlayerLeaderboardStat player, String leaderboardName) {
+    synchronized (LIST_LOCK) {
+      return leaderboards.get(leaderboardName).indexOf(player) + 1;
+    }
+  }
 
   public boolean isLeaderboardsLoaded() {
     return leaderboardsLoaded;
@@ -90,9 +137,7 @@ public class Leaderboards {
         int exp = (int) playerStats.getPlayerData().get(leaderBoardName).get(1);
         player = new PlayerLeaderboardStat(playerUUID, p.getName(), exp);
       }
-      ArrayList<PlayerLeaderboardStat> leaderboard = leaderboards.get(leaderBoardName);
-      leaderboard.add(player);
-      leaderboards.put(leaderBoardName, leaderboard);
+      addToLeaderboard(leaderBoardName, player);
       addPlayerLeaderboardProfilePointer(playerUUID, p.getName(), leaderBoardName, player);
     }
   }
@@ -137,12 +182,10 @@ public class Leaderboards {
   public void addPlayerSkillStat(UUID playerUUID, String playerName, int experience,
       String skillName) {
     PlayerLeaderboardStat player = new PlayerLeaderboardStat(playerUUID, playerName, experience);
-    ArrayList<PlayerLeaderboardStat> leaderboard = leaderboards.get(skillName);
-    if (leaderboard == null) {
+    if (!leaderboards.containsKey(skillName)) {
       return; // a skill that no longer exists, left over in an old leaderboards.yml
     }
-    leaderboard.add(player);
-    leaderboards.put(skillName, leaderboard);
+    addToLeaderboard(skillName, player);
     addPlayerLeaderboardProfilePointer(playerUUID, playerName, skillName, player);
 
   }
@@ -151,17 +194,13 @@ public class Leaderboards {
       int totalExperience) {
     PlayerLeaderboardStat player = new PlayerLeaderboardStat(playerUUID, playerName, totalLevel,
         totalExperience);
-    ArrayList<PlayerLeaderboardStat> leaderboard = leaderboards.get("global");
-    leaderboard.add(player);
-    leaderboards.put("global", leaderboard);
+    addToLeaderboard("global", player);
     addPlayerLeaderboardProfilePointer(playerUUID, playerName, "global", player);
   }
 
   public void addPlayerTimeStat(UUID playerUUID, String playerName, long timePlayed) {
     PlayerLeaderboardStat player = new PlayerLeaderboardStat(playerUUID, playerName, timePlayed);
-    ArrayList<PlayerLeaderboardStat> leaderboard = leaderboards.get("playTime");
-    leaderboard.add(player);
-    leaderboards.put("playTime", leaderboard);
+    addToLeaderboard("playTime", player);
     addPlayerLeaderboardProfilePointer(playerUUID, playerName, "playTime", player);
   }
 
@@ -194,10 +233,7 @@ public class Leaderboards {
         "playTime")) { //PlayTime doesn't update dynamically like the others,
       updateLeaderboard("playTime");
     }
-    ArrayList<PlayerLeaderboardStat> leaderboard = leaderboards.get(skillName);
-    leaderboard.sort((o1, o2) -> Double.compare(
-        o2.get_sortedStat().doubleValue(), o1.get_sortedStat().doubleValue()));
-    leaderboards.put(skillName, leaderboard);
+    sortList(skillName);
   }
 
   public void sortLeaderBoard(String skillName, boolean forceSort) {
@@ -209,37 +245,11 @@ public class Leaderboards {
         "playTime")) { //PlayTime doesn't update dynamically like the others,
       updateLeaderboard("playTime");
     }
-    ArrayList<PlayerLeaderboardStat> leaderboard = leaderboards.get(skillName);
-    leaderboard.sort((o1, o2) -> Double.compare(
-        o2.get_sortedStat().doubleValue(), o1.get_sortedStat().doubleValue()));
+    sortList(skillName);
   }
 
   public void updateAllLeaderboards() {
-    for (UUID playerUUID : playerUUID_to_personalSkillLeaderboards.keySet()) {
-      if (Bukkit.getPlayer(playerUUID) != null) {
-        if (Bukkit.getPlayer(playerUUID).isOnline()) {
-          PlayerStats playerStats = new PlayerStats(playerUUID);
-          Map<String, ArrayList<Number>> pStats = playerStats.getPlayerData();
-          for (String leaderboardName : leaderboardNames) {
-            if (leaderboardName.equalsIgnoreCase("global")) {
-              playerUUID_to_personalSkillLeaderboards.get(playerUUID).get(leaderboardName)
-                  .set_sortedStat(pStats.get(leaderboardName).get(0));
-              playerUUID_to_personalSkillLeaderboards.get(playerUUID).get(leaderboardName)
-                  .set_stat2(pStats.get(leaderboardName).get(29));
-            } else if (leaderboardName.equalsIgnoreCase("playTime")) {
-              long playTime = playerStats.getNewPlayTime();
-              playerUUID_to_personalSkillLeaderboards.get(playerUUID).get(leaderboardName)
-                  .set_sortedStat(playTime);
-            } else {
-              playerUUID_to_personalSkillLeaderboards.get(playerUUID).get(leaderboardName)
-                  .set_stat2(pStats.get(leaderboardName).get(0));
-              playerUUID_to_personalSkillLeaderboards.get(playerUUID).get(leaderboardName)
-                  .set_sortedStat(pStats.get(leaderboardName).get(1));
-            }
-          }
-        }
-      }
-    }
+    updateOnlinePlayers(leaderboardNames);
   }
 
   public void updateLeaderboard(String leaderboardName) {
@@ -247,29 +257,7 @@ public class Leaderboards {
     if (!configLoad.isLeaderboardDyanmicUpdate()) {
       return;
     }
-    for (UUID playerUUID : playerUUID_to_personalSkillLeaderboards.keySet()) {
-      if (Bukkit.getPlayer(playerUUID) != null) {
-        if (Bukkit.getPlayer(playerUUID).isOnline()) {
-          PlayerStats playerStats = new PlayerStats(playerUUID);
-          Map<String, ArrayList<Number>> pStats = playerStats.getPlayerData();
-          if (leaderboardName.equalsIgnoreCase("global")) {
-            playerUUID_to_personalSkillLeaderboards.get(playerUUID).get(leaderboardName)
-                .set_sortedStat(pStats.get(leaderboardName).get(0));
-            playerUUID_to_personalSkillLeaderboards.get(playerUUID).get(leaderboardName)
-                .set_stat2(pStats.get(leaderboardName).get(29));
-          } else if (leaderboardName.equalsIgnoreCase("playTime")) {
-            long playTime = playerStats.getNewPlayTime();
-            playerUUID_to_personalSkillLeaderboards.get(playerUUID).get(leaderboardName)
-                .set_sortedStat(playTime);
-          } else {
-            playerUUID_to_personalSkillLeaderboards.get(playerUUID).get(leaderboardName)
-                .set_stat2(pStats.get(leaderboardName).get(0));
-            playerUUID_to_personalSkillLeaderboards.get(playerUUID).get(leaderboardName)
-                .set_sortedStat(pStats.get(leaderboardName).get(1));
-          }
-        }
-      }
-    }
+    updateOnlinePlayers(List.of(leaderboardName));
   }
 
   public void updateLeaderboard(String leaderboardName, boolean forceUpdate) {
@@ -277,26 +265,35 @@ public class Leaderboards {
       updateLeaderboard(leaderboardName);
       return;
     }
-    for (UUID playerUUID : playerUUID_to_personalSkillLeaderboards.keySet()) {
-      if (Bukkit.getPlayer(playerUUID) != null) {
-        if (Bukkit.getPlayer(playerUUID).isOnline()) {
-          PlayerStats playerStats = new PlayerStats(playerUUID);
-          Map<String, ArrayList<Number>> pStats = playerStats.getPlayerData();
-          if (leaderboardName.equalsIgnoreCase("global")) {
-            playerUUID_to_personalSkillLeaderboards.get(playerUUID).get(leaderboardName)
-                .set_sortedStat(pStats.get(leaderboardName).get(0));
-            playerUUID_to_personalSkillLeaderboards.get(playerUUID).get(leaderboardName)
-                .set_stat2(pStats.get(leaderboardName).get(29));
-          } else if (leaderboardName.equalsIgnoreCase("playTime")) {
-            long playTime = playerStats.getNewPlayTime();
-            playerUUID_to_personalSkillLeaderboards.get(playerUUID).get(leaderboardName)
-                .set_sortedStat(playTime);
-          } else {
-            playerUUID_to_personalSkillLeaderboards.get(playerUUID).get(leaderboardName)
-                .set_stat2(pStats.get(leaderboardName).get(0));
-            playerUUID_to_personalSkillLeaderboards.get(playerUUID).get(leaderboardName)
-                .set_sortedStat(pStats.get(leaderboardName).get(1));
-          }
+    updateOnlinePlayers(List.of(leaderboardName));
+  }
+
+  /** Copies the current stats of the online players to these leaderboards. */
+  private void updateOnlinePlayers(List<String> names) {
+    for (Map.Entry<UUID, Map<String, PlayerLeaderboardStat>> entry
+        : playerUUID_to_personalSkillLeaderboards.entrySet()) {
+      Player online = Bukkit.getPlayer(entry.getKey());
+      if (online == null || !online.isOnline()) {
+        continue;
+      }
+      PlayerStats playerStats = new PlayerStats(entry.getKey());
+      Map<String, ArrayList<Number>> pStats = playerStats.getPlayerData();
+      if (pStats == null) {
+        continue; // still logging in, or just left
+      }
+      for (String leaderboardName : names) {
+        PlayerLeaderboardStat stat = entry.getValue().get(leaderboardName);
+        if (stat == null) {
+          continue;
+        }
+        if (leaderboardName.equalsIgnoreCase("playTime")) {
+          stat.set_sortedStat(playerStats.getNewPlayTime());
+        } else if (leaderboardName.equalsIgnoreCase("global")) {
+          stat.set_sortedStat(pStats.get(leaderboardName).get(0));
+          stat.set_stat2(pStats.get(leaderboardName).get(29));
+        } else {
+          stat.set_stat2(pStats.get(leaderboardName).get(0));
+          stat.set_sortedStat(pStats.get(leaderboardName).get(1));
         }
       }
     }
@@ -314,21 +311,32 @@ public class Leaderboards {
       public void run() {
         if (leaderboardsLoaded) {
           leaderboardUpdating = true;
-          updateAllLeaderboards();
-
-          sortAllLeaderBoards(true);
-          leaderboardUpdating = false;
+          try {
+            updateAllLeaderboards();
+            sortAllLeaderBoards(true);
+          } finally {
+            leaderboardUpdating = false; //New players wait for this
+          }
         }
       }
     }.runTaskTimerAsynchronously(plugin, ticksWait, ticksWait);
   }
 
+  /** A copy of one leaderboard, so it can be read while the real one changes. */
   public ArrayList<PlayerLeaderboardStat> getLeaderboard(String skillName) {
-    return leaderboards.get(skillName);
+    synchronized (LIST_LOCK) {
+      ArrayList<PlayerLeaderboardStat> leaderboard = leaderboards.get(skillName);
+      return leaderboard == null ? new ArrayList<>() : new ArrayList<>(leaderboard);
+    }
   }
 
+  /** A copy of all leaderboards. */
   public Map<String, ArrayList<PlayerLeaderboardStat>> getLeaderboards() {
-    return leaderboards;
+    synchronized (LIST_LOCK) {
+      Map<String, ArrayList<PlayerLeaderboardStat>> copy = new HashMap<>();
+      leaderboards.forEach((name, players) -> copy.put(name, new ArrayList<>(players)));
+      return copy;
+    }
   }
 
   public void addPlayerLeaderboardProfilePointer(UUID playerUUID, String playerName,
@@ -343,6 +351,9 @@ public class Leaderboards {
       map.put(skillName, player);
       playerUUID_to_personalSkillLeaderboards.put(playerUUID, map);
     }
+    if (playerName == null) {
+      return;
+    }
     if (!playerName_to_personalSkillLeaderboards.containsKey(playerName)) {
       Map<String, PlayerLeaderboardStat> initialMap = new ConcurrentHashMap<>();
       initialMap.put(skillName, player);
@@ -356,16 +367,10 @@ public class Leaderboards {
   }
 
   public void removeForbiddenUUIDs(HashSet<UUID> allPlayerUUIDs) {
-    for (String skillName : leaderboards.keySet()) {
-      ArrayList<PlayerLeaderboardStat> forbiddenLeaderBoardStats = new ArrayList<>();
-      ArrayList<PlayerLeaderboardStat> players = leaderboards.get(skillName);
-      for (PlayerLeaderboardStat player : players) {
-        if (!allPlayerUUIDs.contains(player.get_playerUUID())) {
-          forbiddenLeaderBoardStats.add(player);
-        }
+    synchronized (LIST_LOCK) {
+      for (ArrayList<PlayerLeaderboardStat> players : leaderboards.values()) {
+        players.removeIf(player -> !allPlayerUUIDs.contains(player.get_playerUUID()));
       }
-      players.removeAll(forbiddenLeaderBoardStats);
-      leaderboards.put(skillName, players);
     }
   }
 
@@ -393,8 +398,8 @@ public class Leaderboards {
       return null;
     }
     sortLeaderBoard(leaderboardName);
-    ArrayList<PlayerLeaderboardStat> leaderboard = leaderboards.get(leaderboardName);
-    if (leaderboard == null || leaderboard.isEmpty()) {
+    ArrayList<PlayerLeaderboardStat> leaderboard = getLeaderboard(leaderboardName);
+    if (leaderboard.isEmpty()) {
       return null;
     }
 
@@ -424,10 +429,7 @@ public class Leaderboards {
     if (!leaderboards.containsKey(leaderboardName)) {
       return -1;
     }
-    PlayerLeaderboardStat playerStat = playerUUID_to_personalSkillLeaderboards.get(playerUUID)
-        .get(leaderboardName);
-    int position = leaderboards.get(leaderboardName).indexOf(playerStat) + 1;
-    return position;
+    return positionOf(getPlayerStat(playerUUID, leaderboardName), leaderboardName);
   }
 
   public int getLeaderboardPosition(String playerName, String leaderboardName) {
@@ -435,17 +437,16 @@ public class Leaderboards {
     if (!leaderboards.containsKey(leaderboardName)) {
       return -1;
     }
-    PlayerLeaderboardStat playerStat = playerName_to_personalSkillLeaderboards.get(playerName)
-        .get(leaderboardName);
-    int position = leaderboards.get(leaderboardName).indexOf(playerStat) + 1;
-    return position;
+    return positionOf(getPlayerStat(playerName, leaderboardName), leaderboardName);
   }
 
   public int getLeaderboardSize(String leaderboardName) {
     if (!leaderboards.containsKey(leaderboardName)) {
       return -1;
     }
-    return leaderboards.get(leaderboardName).size();
+    synchronized (LIST_LOCK) {
+      return leaderboards.get(leaderboardName).size();
+    }
   }
 
   public PlayerLeaderboardStat getPlayerStat(String playerName, String leaderboardName) {

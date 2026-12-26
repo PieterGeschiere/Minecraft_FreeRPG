@@ -1,11 +1,10 @@
 package mc.carlton.freerpg.events.misc;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import mc.carlton.freerpg.config.ConfigLoad;
 import mc.carlton.freerpg.core.info.player.PlayerStats;
-import mc.carlton.freerpg.customContainers.collections.OldCustomRecipe;
 import mc.carlton.freerpg.events.newEvents.FrpgPlayerCraftItemEvent;
 import mc.carlton.freerpg.skills.perksAndAbilities.Defense;
 import mc.carlton.freerpg.utils.game.LanguageSelector;
@@ -109,294 +108,110 @@ public class PlayerCraft implements Listener {
     }
   }
 
-  private void handleCraft(CraftItemEvent e) {
-    Player p = (Player) e.getWhoClicked();
-    PlayerStats pStatClass = new PlayerStats(p);
-    Map<String, ArrayList<Number>> pStat = pStatClass.getPlayerData();
-    LanguageSelector lang = new LanguageSelector(p);
-    ConfigLoad configLoad = new ConfigLoad();
-
-    CraftingRecipes craftingRecipes = new CraftingRecipes();
-    ItemStack[] craftingMatrix = e.getInventory().getMatrix();
-    if (craftingMatrix.length != 9) {
-      return;
-    }
-    ArrayList<Material> crafting = getRecipeMaterial(craftingMatrix);
-    int amountCrafted = getAmountToBeCrafted(craftingMatrix);
-
-    Map<String, OldCustomRecipe> craftingRecipeClasses = configLoad.getCraftingRecipes();
-    ArrayList<Material> cowEgg = craftingRecipes.getCowEggRecipe();
-    ArrayList<Material> beeEgg = craftingRecipes.getBeeEggRecipe();
-    ArrayList<Material> mooshroomEgg = craftingRecipes.getMooshroomEggRecipe();
-    ArrayList<Material> horseEgg = craftingRecipes.getHorseEggRecipe();
-    ArrayList<Material> slimeEgg = craftingRecipes.getSlimeEggRecipe();
-    ArrayList<Material> power = craftingRecipes.getPowerRecipe();
-    ArrayList<Material> efficiency = craftingRecipes.getEfficiencyRecipe();
-    ArrayList<Material> sharpness = craftingRecipes.getSharpnessRecipe();
-    ArrayList<Material> protection = craftingRecipes.getProtectionRecipe();
-    ArrayList<Material> luck = craftingRecipes.getLuckRecipe();
-    ArrayList<Material> lure = craftingRecipes.getLureRecipe();
-    ArrayList<Material> depth = craftingRecipes.getDepthRecipe();
-    ArrayList<Material> frost = craftingRecipes.getFrostRecipe();
-    ArrayList<Material> mending = craftingRecipes.getMendingRecipe();
-    ArrayList<Material> fortune = craftingRecipes.getFortuneRecipe();
-    ArrayList<Material> waterBreathing = craftingRecipes.getWaterBreathingRecipe();
-    ArrayList<Material> speed = craftingRecipes.getSpeedRecipe();
-    ArrayList<Material> fireResistance = craftingRecipes.getFireResistanceRecipe();
-    ArrayList<Material> healing = craftingRecipes.getHealingRecipe();
-    ArrayList<Material> strength = craftingRecipes.getStrengthRecipe();
-
-    if (craftingMatch(cowEgg, crafting)) {
-      if ((int) pStat.get("farming").get(8) < 1 || !configLoad.getAllowedSkillsMap()
-          .get("farming")) {
-        e.setCancelled(true);
-        p.sendMessage(
-            ChatColor.RED + ChatColor.BOLD.toString() + lang.getString("farmingPerkTitle1")
-                + " (1/5)" + ChatColor.RESET + ChatColor.RED.toString() + " " + lang.getString(
-                "craftRequirement"));
-      }
-    } else if (craftingMatch(beeEgg, crafting)) {
-      if ((int) pStat.get("farming").get(8) < 2 || !configLoad.getAllowedSkillsMap()
-          .get("farming")) {
-        e.setCancelled(true);
-        p.sendMessage(
-            ChatColor.RED + ChatColor.BOLD.toString() + lang.getString("farmingPerkTitle1")
-                + " (2/5)" + ChatColor.RESET + ChatColor.RED.toString() + " " + lang.getString(
-                "craftRequirement"));
-      }
-    } else if (craftingMatch(mooshroomEgg, crafting)) {
-      if ((int) pStat.get("farming").get(8) < 3 || !configLoad.getAllowedSkillsMap()
-          .get("farming")) {
-        e.setCancelled(true);
-        p.sendMessage(
-            ChatColor.RED + ChatColor.BOLD.toString() + lang.getString("farmingPerkTitle1")
-                + " (3/5)" + ChatColor.RESET + ChatColor.RED.toString() + " " + lang.getString(
-                "craftRequirement"));
-      }
-    } else if (craftingMatch(horseEgg, crafting)) {
-      if ((int) pStat.get("farming").get(8) < 4 || !configLoad.getAllowedSkillsMap()
-          .get("farming")) {
-        e.setCancelled(true);
-        p.sendMessage(
-            ChatColor.RED + ChatColor.BOLD.toString() + lang.getString("farmingPerkTitle1")
-                + " (4/5)" + ChatColor.RESET + ChatColor.RED.toString() + " " + lang.getString(
-                "craftRequirement"));
-      }
-    } else if (craftingMatch(slimeEgg, crafting)) {
-      if ((int) pStat.get("farming").get(8) < 5 || !configLoad.getAllowedSkillsMap()
-          .get("farming")) {
-        e.setCancelled(true);
-        p.sendMessage(
-            ChatColor.RED + ChatColor.BOLD.toString() + lang.getString("farmingPerkTitle1")
-                + " (5/5)" + ChatColor.RESET + ChatColor.RED.toString() + " " + lang.getString(
-                "craftRequirement"));
-      }
-    } else if (craftingMatch(power, crafting) || craftingMatch(efficiency, crafting)) {
-      int xpLevelCost = 0;
-      if (craftingMatch(power, crafting)) {
-        xpLevelCost = craftingRecipeClasses.get("enchanting1").getXPcraftCost();
-      } else {
-        xpLevelCost = craftingRecipeClasses.get("enchanting2").getXPcraftCost();
-      }
-      xpLevelCost *= (e.isShiftClick()) ? amountCrafted : 1;
-
-      String xpLevel_Id = "xpLevel";
-      if (xpLevelCost != 1) {
-        xpLevel_Id += "s";
-      }
-      if ((int) pStat.get("enchanting").get(9) < 1 || !configLoad.getAllowedSkillsMap()
-          .get("enchanting")) {
-        e.setCancelled(true);
-        p.sendMessage(
-            ChatColor.RED + ChatColor.BOLD.toString() + lang.getString("enchantingPerkTitle1")
-                + " (1/5)" + ChatColor.RESET + ChatColor.RED.toString() + " " + lang.getString(
-                "craftRequirement"));
-      } else if (p.getLevel() < xpLevelCost) {
-        e.setCancelled(true);
-        p.sendMessage(ChatColor.RED + lang.getString("craftXPRequirement") + " " + xpLevelCost + " "
-            + lang.getString(xpLevel_Id));
-      } else {
-        p.setLevel(p.getLevel() - xpLevelCost);
-        p.getWorld().playEffect(p.getLocation(), Effect.ANVIL_USE, 1);
-      }
-    } else if (craftingMatch(sharpness, crafting) || craftingMatch(protection, crafting)) {
-      int xpLevelCost = 0;
-      if (craftingMatch(sharpness, crafting)) {
-        xpLevelCost = craftingRecipeClasses.get("enchanting3").getXPcraftCost();
-      } else {
-        xpLevelCost = craftingRecipeClasses.get("enchanting4").getXPcraftCost();
-      }
-      xpLevelCost *= (e.isShiftClick()) ? amountCrafted : 1;
-
-      String xpLevel_Id = "xpLevel";
-      if (xpLevelCost != 1) {
-        xpLevel_Id += "s";
-      }
-      if ((int) pStat.get("enchanting").get(9) < 2 || !configLoad.getAllowedSkillsMap()
-          .get("enchanting")) {
-        e.setCancelled(true);
-        p.sendMessage(
-            ChatColor.RED + ChatColor.BOLD.toString() + lang.getString("enchantingPerkTitle1")
-                + " (2/5)" + ChatColor.RESET + ChatColor.RED.toString() + " " + lang.getString(
-                "craftRequirement"));
-      } else if (p.getLevel() < xpLevelCost) {
-        e.setCancelled(true);
-        p.sendMessage(ChatColor.RED + lang.getString("craftXPRequirement") + " " + xpLevelCost + " "
-            + lang.getString(xpLevel_Id));
-      } else {
-        p.setLevel(p.getLevel() - xpLevelCost);
-        p.getWorld().playEffect(p.getLocation(), Effect.ANVIL_USE, 1);
-      }
-    } else if (craftingMatch(luck, crafting) || craftingMatch(lure, crafting)) {
-      int xpLevelCost = 0;
-      if (craftingMatch(luck, crafting)) {
-        xpLevelCost = craftingRecipeClasses.get("enchanting5").getXPcraftCost();
-      } else {
-        xpLevelCost = craftingRecipeClasses.get("enchanting6").getXPcraftCost();
-      }
-      xpLevelCost *= (e.isShiftClick()) ? amountCrafted : 1;
-
-      String xpLevel_Id = "xpLevel";
-      if (xpLevelCost != 1) {
-        xpLevel_Id += "s";
-      }
-      if ((int) pStat.get("enchanting").get(9) < 3 || !configLoad.getAllowedSkillsMap()
-          .get("enchanting")) {
-        e.setCancelled(true);
-        p.sendMessage(
-            ChatColor.RED + ChatColor.BOLD.toString() + lang.getString("enchantingPerkTitle1")
-                + " (3/5)" + ChatColor.RESET + ChatColor.RED.toString() + " " + lang.getString(
-                "craftRequirement"));
-      } else if (p.getLevel() < xpLevelCost) {
-        e.setCancelled(true);
-        p.sendMessage(ChatColor.RED + lang.getString("craftXPRequirement") + " " + xpLevelCost + " "
-            + lang.getString(xpLevel_Id));
-      } else {
-        p.setLevel(p.getLevel() - xpLevelCost);
-        p.getWorld().playEffect(p.getLocation(), Effect.ANVIL_USE, 1);
-      }
-    } else if (craftingMatch(depth, crafting) || craftingMatch(frost, crafting)) {
-      int xpLevelCost = 0;
-      if (craftingMatch(frost, crafting)) {
-        xpLevelCost = craftingRecipeClasses.get("enchanting7").getXPcraftCost();
-      } else {
-        xpLevelCost = craftingRecipeClasses.get("enchanting8").getXPcraftCost();
-      }
-      xpLevelCost *= (e.isShiftClick()) ? amountCrafted : 1;
-
-      String xpLevel_Id = "xpLevel";
-      if (xpLevelCost != 1) {
-        xpLevel_Id += "s";
-      }
-      if ((int) pStat.get("enchanting").get(9) < 4 || !configLoad.getAllowedSkillsMap()
-          .get("enchanting")) {
-        e.setCancelled(true);
-        p.sendMessage(
-            ChatColor.RED + ChatColor.BOLD.toString() + lang.getString("enchantingPerkTitle1")
-                + " (4/5)" + ChatColor.RESET + ChatColor.RED.toString() + " " + lang.getString(
-                "craftRequirement"));
-      } else if (p.getLevel() < xpLevelCost) {
-        e.setCancelled(true);
-        p.sendMessage(ChatColor.RED + lang.getString("craftXPRequirement") + " " + xpLevelCost + " "
-            + lang.getString(xpLevel_Id));
-      } else {
-        p.setLevel(p.getLevel() - xpLevelCost);
-        p.getWorld().playEffect(p.getLocation(), Effect.ANVIL_USE, 1);
-      }
-    } else if (craftingMatch(mending, crafting) || craftingMatch(fortune, crafting)) {
-      int xpLevelCost = 0;
-      if (craftingMatch(mending, crafting)) {
-        xpLevelCost = craftingRecipeClasses.get("enchanting9").getXPcraftCost();
-      } else {
-        xpLevelCost = craftingRecipeClasses.get("enchanting10").getXPcraftCost();
-      }
-      xpLevelCost *= (e.isShiftClick()) ? amountCrafted : 1;
-
-      String xpLevel_Id = "xpLevel";
-      if (xpLevelCost != 1) {
-        xpLevel_Id += "s";
-      }
-      if ((int) pStat.get("enchanting").get(9) < 5 || !configLoad.getAllowedSkillsMap()
-          .get("enchanting")) {
-        e.setCancelled(true);
-        p.sendMessage(
-            ChatColor.RED + ChatColor.BOLD.toString() + lang.getString("enchantingPerkTitle1")
-                + " (5/5)" + ChatColor.RESET + ChatColor.RED.toString() + " " + lang.getString(
-                "craftRequirement"));
-      } else if (p.getLevel() < xpLevelCost) {
-        e.setCancelled(true);
-        p.sendMessage(ChatColor.RED + lang.getString("craftXPRequirement") + " " + xpLevelCost + " "
-            + lang.getString(xpLevel_Id));
-      } else {
-        p.setLevel(p.getLevel() - xpLevelCost);
-        p.getWorld().playEffect(p.getLocation(), Effect.ANVIL_USE, 1);
-      }
-    } else if (craftingMatch(waterBreathing, crafting)) {
-      if ((int) pStat.get("alchemy").get(7) < 1 || !configLoad.getAllowedSkillsMap()
-          .get("alchemy")) {
-        e.setCancelled(true);
-        p.sendMessage(
-            ChatColor.RED + ChatColor.BOLD.toString() + lang.getString("alchemyPerkTitle0")
-                + " (1/5)" + ChatColor.RESET + ChatColor.RED.toString() + " " + lang.getString(
-                "craftRequirement"));
-      }
-    } else if (craftingMatch(speed, crafting)) {
-      if ((int) pStat.get("alchemy").get(7) < 2 || !configLoad.getAllowedSkillsMap()
-          .get("alchemy")) {
-        e.setCancelled(true);
-        p.sendMessage(
-            ChatColor.RED + ChatColor.BOLD.toString() + lang.getString("alchemyPerkTitle0")
-                + " (2/5)" + ChatColor.RESET + ChatColor.RED.toString() + " " + lang.getString(
-                "craftRequirement"));
-      }
-    } else if (craftingMatch(fireResistance, crafting)) {
-      if ((int) pStat.get("alchemy").get(7) < 3 || !configLoad.getAllowedSkillsMap()
-          .get("alchemy")) {
-        e.setCancelled(true);
-        p.sendMessage(
-            ChatColor.RED + ChatColor.BOLD.toString() + lang.getString("alchemyPerkTitle0")
-                + " (3/5)" + ChatColor.RESET + ChatColor.RED.toString() + " " + lang.getString(
-                "craftRequirement"));
-      }
-    } else if (craftingMatch(healing, crafting)) {
-      if ((int) pStat.get("alchemy").get(7) < 4 || !configLoad.getAllowedSkillsMap()
-          .get("alchemy")) {
-        e.setCancelled(true);
-        p.sendMessage(
-            ChatColor.RED + ChatColor.BOLD.toString() + lang.getString("alchemyPerkTitle0")
-                + " (4/5)" + ChatColor.RESET + ChatColor.RED.toString() + " " + lang.getString(
-                "craftRequirement"));
-      }
-    } else if (craftingMatch(strength, crafting)) {
-      if ((int) pStat.get("alchemy").get(7) < 5 || !configLoad.getAllowedSkillsMap()
-          .get("alchemy")) {
-        e.setCancelled(true);
-        p.sendMessage(
-            ChatColor.RED + ChatColor.BOLD.toString() + lang.getString("alchemyPerkTitle0")
-                + " (5/5)" + ChatColor.RESET + ChatColor.RED.toString() + " " + lang.getString(
-                "craftRequirement"));
-      }
-    }
-
-
-
-
-
-        /* EXAMPLE FOR CRAFTING PERMS
-        ItemStack[] TNT2 = {null,                                   new ItemStack(Material.SAND,1),      null,
-                            new ItemStack(Material.SAND,1), new ItemStack(Material.GUNPOWDER,1), new ItemStack(Material.SAND,1),
-                            null,                                   new ItemStack(Material.SAND,1),      null                                   };
-
-        //TNT crafting
-        if (craftingMatch(TNT2,crafting)) {
-
-             if ((int)pStat.get("mining").get(12) < 1) {
-                 e.setCancelled(true);
-                 p.sendMessage(ChatColor.RED + ChatColor.BOLD.toString() + "More Bombs"  + ChatColor.RESET + ChatColor.RED.toString() + " " + lang.getString("craftRequirement));
-             }
-        }
-        */
+  /** A recipe that needs a level of a perk, and perhaps experience levels (from its config). */
+  private record PerkRecipe(ArrayList<Material> pattern, String skill, int statIndex, int perkLevel,
+                            String perkTitle, String costRecipe) {
 
   }
 
+  private static PerkRecipe farming(ArrayList<Material> pattern, int perkLevel) {
+    return new PerkRecipe(pattern, "farming", 8, perkLevel, "farmingPerkTitle1", null);
+  }
+
+  private static PerkRecipe enchanting(ArrayList<Material> pattern, int perkLevel,
+      String costRecipe) {
+    return new PerkRecipe(pattern, "enchanting", 9, perkLevel, "enchantingPerkTitle1", costRecipe);
+  }
+
+  private static PerkRecipe alchemy(ArrayList<Material> pattern, int perkLevel) {
+    return new PerkRecipe(pattern, "alchemy", 7, perkLevel, "alchemyPerkTitle0", null);
+  }
+
+  /** The perk recipe that is in the crafting grid, or null. */
+  private PerkRecipe findPerkRecipe(CraftItemEvent e) {
+    ItemStack[] craftingMatrix = e.getInventory().getMatrix();
+    if (craftingMatrix.length != 9) {
+      return null;
+    }
+    CraftingRecipes recipes = new CraftingRecipes();
+    List<PerkRecipe> perkRecipes = List.of(
+        farming(recipes.getCowEggRecipe(), 1),
+        farming(recipes.getBeeEggRecipe(), 2),
+        farming(recipes.getMooshroomEggRecipe(), 3),
+        farming(recipes.getHorseEggRecipe(), 4),
+        farming(recipes.getSlimeEggRecipe(), 5),
+        enchanting(recipes.getPowerRecipe(), 1, "enchanting1"),
+        enchanting(recipes.getEfficiencyRecipe(), 1, "enchanting2"),
+        enchanting(recipes.getSharpnessRecipe(), 2, "enchanting3"),
+        enchanting(recipes.getProtectionRecipe(), 2, "enchanting4"),
+        enchanting(recipes.getLuckRecipe(), 3, "enchanting5"),
+        enchanting(recipes.getLureRecipe(), 3, "enchanting6"),
+        enchanting(recipes.getFrostRecipe(), 4, "enchanting7"),
+        enchanting(recipes.getDepthRecipe(), 4, "enchanting8"),
+        enchanting(recipes.getMendingRecipe(), 5, "enchanting9"),
+        enchanting(recipes.getFortuneRecipe(), 5, "enchanting10"),
+        alchemy(recipes.getWaterBreathingRecipe(), 1),
+        alchemy(recipes.getSpeedRecipe(), 2),
+        alchemy(recipes.getFireResistanceRecipe(), 3),
+        alchemy(recipes.getHealingRecipe(), 4),
+        alchemy(recipes.getStrengthRecipe(), 5));
+    ArrayList<Material> crafting = getRecipeMaterial(craftingMatrix);
+    for (PerkRecipe recipe : perkRecipes) {
+      if (craftingMatch(recipe.pattern(), crafting)) {
+        return recipe;
+      }
+    }
+    return null;
+  }
+
+  /** The experience levels this click costs: only for what is really crafted. */
+  private int levelCost(CraftItemEvent e, PerkRecipe recipe) {
+    if (recipe.costRecipe() == null) {
+      return 0;
+    }
+    int costPerCraft = new ConfigLoad().getCraftingRecipes().get(recipe.costRecipe())
+        .getXPcraftCost();
+    return costPerCraft * CraftAmount.of(e, getAmountToBeCrafted(e.getInventory().getMatrix()));
+  }
+
+  /** Refuses the craft when the player lacks the perk or the experience levels. */
+  private void handleCraft(CraftItemEvent e) {
+    PerkRecipe recipe = findPerkRecipe(e);
+    if (recipe == null) {
+      return;
+    }
+    Player p = (Player) e.getWhoClicked();
+    LanguageSelector lang = new LanguageSelector(p);
+    int perkLevel = (int) new PlayerStats(p).getPlayerData().get(recipe.skill())
+        .get(recipe.statIndex());
+    if (perkLevel < recipe.perkLevel()
+        || !new ConfigLoad().getAllowedSkillsMap().get(recipe.skill())) {
+      e.setCancelled(true);
+      p.sendMessage(
+          ChatColor.RED + ChatColor.BOLD.toString() + lang.getString(recipe.perkTitle()) + " ("
+              + recipe.perkLevel() + "/5)" + ChatColor.RESET + ChatColor.RED.toString() + " "
+              + lang.getString("craftRequirement"));
+      return;
+    }
+    int cost = levelCost(e, recipe);
+    if (p.getLevel() < cost) {
+      e.setCancelled(true);
+      p.sendMessage(ChatColor.RED + lang.getString("craftXPRequirement") + " " + cost + " "
+          + lang.getString(cost == 1 ? "xpLevel" : "xpLevels"));
+    }
+  }
+
+  /** Takes the experience levels, once no other plugin can refuse the craft anymore. */
+  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+  void onCraftDone(CraftItemEvent e) {
+    if (!(e.getWhoClicked() instanceof Player p)) {
+      return;
+    }
+    PerkRecipe recipe = findPerkRecipe(e);
+    int cost = recipe == null ? 0 : levelCost(e, recipe);
+    if (cost > 0) {
+      p.setLevel(Math.max(0, p.getLevel() - cost));
+      p.getWorld().playEffect(p.getLocation(), Effect.ANVIL_USE, 1);
+    }
+  }
 }

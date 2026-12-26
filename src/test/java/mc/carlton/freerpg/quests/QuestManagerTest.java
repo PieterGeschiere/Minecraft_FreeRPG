@@ -228,4 +228,39 @@ class QuestManagerTest {
     manager.forget(player);
     assertEquals(2, manager.today(player).quests().get(0).progress());
   }
+
+  private int savedProgress() {
+    return new QuestStorage(folder).load(player).orElseThrow().quests().get(0).progress();
+  }
+
+  @Test
+  void progressIsOnlyWrittenByFlush() {
+    pool = List.of(def("fish", QuestType.CATCH_FISH, "ANY", 5));
+    manager.record(player, QuestType.CATCH_FISH, Set.of("ANY"), 2);
+    assertEquals(0, savedProgress());
+    manager.flush();
+    assertEquals(2, savedProgress());
+  }
+
+  @Test
+  void aFinishedQuestIsWrittenAtOnce() {
+    pool = List.of(def("fish", QuestType.CATCH_FISH, "ANY", 2));
+    manager.record(player, QuestType.CATCH_FISH, Set.of("ANY"), 2);
+    assertEquals(2, savedProgress());
+  }
+
+  @Test
+  void progressSurvivesAFileThatCannotBeWritten() throws Exception {
+    pool = List.of(def("fish", QuestType.CATCH_FISH, "ANY", 5));
+    manager.record(player, QuestType.CATCH_FISH, Set.of("ANY"), 2);
+    File file = new File(folder, player + ".yml");
+    Files.delete(file.toPath());
+    Files.createDirectories(new File(file, "blocker").toPath()); // a folder in the way
+    org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, manager::flush);
+    manager.forget(player);
+    Files.delete(new File(file, "blocker").toPath());
+    Files.delete(file.toPath());
+    manager.flush();
+    assertEquals(2, savedProgress());
+  }
 }

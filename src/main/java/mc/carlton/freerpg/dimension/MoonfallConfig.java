@@ -14,7 +14,15 @@ public final class MoonfallConfig {
 
   private static YamlConfiguration config = new YamlConfiguration();
 
+  private static boolean loadedOnce;
+  private static String lastError;
+
   private MoonfallConfig() {
+  }
+
+  /** Why the last load of moonfall.yml failed, or null when it worked. */
+  static String lastError() {
+    return lastError;
   }
 
   public static void load(Plugin plugin) {
@@ -22,7 +30,23 @@ public final class MoonfallConfig {
     if (!file.exists()) {
       plugin.saveResource("moonfall.yml", false);
     }
-    loadFrom(YamlConfiguration.loadConfiguration(file));
+    YamlConfiguration loaded = new YamlConfiguration();
+    try {
+      loaded.load(file);
+      lastError = null;
+    } catch (java.io.IOException | org.bukkit.configuration.InvalidConfigurationException e) {
+      // never fall back to the defaults without a word; the file itself is left as it is
+      lastError = "moonfall.yml cannot be read, so "
+          + (loadedOnce ? "the settings from before are kept" : "DEFAULT SETTINGS are used")
+          + ". Fix the file and use /frpg moonfall reload. " + e.getMessage();
+      plugin.getLogger().severe("Moonfall: " + lastError);
+      if (loadedOnce) {
+        return;
+      }
+      loaded = new YamlConfiguration();
+    }
+    loadedOnce = true;
+    loadFrom(loaded);
   }
 
   /** Uses an already parsed configuration (also used by the tests). */
@@ -281,6 +305,37 @@ public final class MoonfallConfig {
     return config.getBoolean("boss.rewards.enchantedBook", true);
   }
 
+  /** How far the boss may get from the altar before it returns there. */
+  public static int bossLeash() {
+    return Math.max(16, Math.min(64, config.getInt("boss.leash", 28)));
+  }
+
+  /** How long the ring is shown before the shockwave hits. */
+  public static int bossShockwaveWarning() {
+    return Math.max(10, Math.min(100, config.getInt("boss.shockwaveWarningTicks", 30)));
+  }
+
+  /** Resin for the empowered boss; 0 switches it off. */
+  public static int empoweredResin() {
+    return Math.max(0, config.getInt("boss.empowered.resin", 16));
+  }
+
+  public static double empoweredHealth() {
+    return Math.max(1.0, Math.min(10.0, config.getDouble("boss.empowered.healthMultiplier", 1.6)));
+  }
+
+  public static double empoweredDamage() {
+    return Math.max(1.0, Math.min(5.0, config.getDouble("boss.empowered.damageMultiplier", 1.3)));
+  }
+
+  public static int empoweredRewards() {
+    return Math.max(1, Math.min(10, config.getInt("boss.empowered.rewardMultiplier", 2)));
+  }
+
+  public static int empoweredAdds() {
+    return Math.max(0, Math.min(6, config.getInt("boss.empowered.extraAdds", 1)));
+  }
+
   public static int bossAddsPerPhase() {
     return Math.max(0, Math.min(12, config.getInt("boss.addsPerPhase", 3)));
   }
@@ -296,6 +351,16 @@ public final class MoonfallConfig {
     return config.getStringList("portal.worlds");
   }
 
+  /** Whether only admins in creative mode can change the landing shrine. */
+  public static boolean protectLanding() {
+    return config.getBoolean("landing.protect", true);
+  }
+
+  /** Whether the altar of an arena cannot be broken. */
+  public static boolean protectAltars() {
+    return config.getBoolean("boss.protectAltar", true);
+  }
+
   public static int landingX() {
     return config.getInt("landing.x", 0);
   }
@@ -308,6 +373,11 @@ public final class MoonfallConfig {
     return config.getInt("landing.z", 0);
   }
 
+  /** Whether a new landing shrine looks for open, walkable land near landing.x and z. */
+  public static boolean landingFindLand() {
+    return config.getBoolean("landing.findLand", true);
+  }
+
   // ------------------------------------------------------------------ structures
 
   public static boolean structuresEnabled() {
@@ -316,7 +386,45 @@ public final class MoonfallConfig {
 
   /** The chance that a new chunk gets a boss arena. */
   public static double structureChance() {
-    return clamp01(config.getDouble("structures.chancePerChunk", 0.03));
+    return clamp01(config.getDouble("structures.chancePerChunk", 0.06));
+  }
+
+  /** The chance that a new chunk of a biome without arenas gets a small ruin. */
+  public static double ruinChance() {
+    return clamp01(config.getDouble("structures.ruinChancePerChunk", 0.02));
+  }
+
+  /** How many different items a ruin chest holds. */
+  public static int ruinLootRolls() {
+    return Math.max(0, Math.min(20, config.getInt("structures.ruinLootRolls", 5)));
+  }
+
+  /** The loot list of the ruins: item name to "weight min max". Empty means the built-in list. */
+  public static Map<String, String> ruinLoot() {
+    Map<String, String> lines = new java.util.LinkedHashMap<>();
+    org.bukkit.configuration.ConfigurationSection section =
+        config.getConfigurationSection("structures.ruinLoot");
+    if (section != null) {
+      for (String item : section.getKeys(false)) {
+        lines.put(item, section.getString(item));
+      }
+    }
+    return lines;
+  }
+
+  // ------------------------------------------------------------------ goals and resin
+
+  public static boolean goalsEnabled() {
+    return config.getBoolean("goals.enabled", true);
+  }
+
+  public static int goalReward(String goal, String key, int def) {
+    return Math.max(0, config.getInt("goals." + goal + "." + key, def));
+  }
+
+  /** Resin it costs to find an arena the player has not seen; 0 switches it off. */
+  public static int resinCompassCost() {
+    return Math.max(0, config.getInt("items.resinCompassCost", 6));
   }
 
   /** Chunks around the landing island that never get a structure. */

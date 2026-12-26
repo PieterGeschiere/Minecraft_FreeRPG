@@ -10,6 +10,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import mc.carlton.freerpg.FreeRPG;
 import org.apache.logging.log4j.Level;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
@@ -63,7 +64,7 @@ public class YMLManager {
     f1.setReadable(true, false);
     f1.setWritable(true, false);
     FileConfiguration yamlConfigurationTrue = YamlConfiguration.loadConfiguration(f1);
-    if (!yamlConfiguration.getKeys(true).equals(yamlConfigurationTrue.getKeys(true))) {
+    if (needsUpdate(yamlConfiguration, yamlConfigurationTrue)) {
       if (fileName.equalsIgnoreCase("languages.yml")) {
         updateLanguagesYML(fileName);
       } else {
@@ -71,6 +72,57 @@ public class YMLManager {
       }
     }
     f1.delete();
+  }
+
+  /**
+   * Whether the server's file lacks something the plugin needs. Extra keys of the administrator
+   * are no reason to rewrite the file.
+   */
+  static boolean needsUpdate(FileConfiguration current, FileConfiguration defaults) {
+    if (!current.getKeys(true).containsAll(defaults.getKeys(true))) {
+      return true;
+    }
+    //A language that was added by the administrator needs every text of the English one
+    ConfigurationSection languages = current.getConfigurationSection("lang");
+    ConfigurationSection english = defaults.getConfigurationSection("lang.enUs");
+    if (languages == null || english == null) {
+      return false;
+    }
+    for (String language : languages.getKeys(false)) {
+      if (defaults.contains("lang." + language)) {
+        continue; //Already checked above
+      }
+      ConfigurationSection texts = languages.getConfigurationSection(language);
+      if (texts != null && !texts.getKeys(false).containsAll(english.getKeys(false))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Copies the settings that only exist in the old file. Returns true when there were any. */
+  static boolean keepExtraKeys(FileConfiguration oldYAML, FileConfiguration newYAML) {
+    boolean kept = false;
+    for (String key : oldYAML.getKeys(true)) {
+      if (oldYAML.isConfigurationSection(key) || newYAML.contains(key)
+          || isBelowValue(newYAML, key)) {
+        continue;
+      }
+      newYAML.set(key, oldYAML.get(key));
+      kept = true;
+    }
+    return kept;
+  }
+
+  /** Whether a parent of this key is a plain value in the new file, which must not be replaced. */
+  private static boolean isBelowValue(FileConfiguration yaml, String key) {
+    for (int dot = key.indexOf('.'); dot >= 0; dot = key.indexOf('.', dot + 1)) {
+      String parent = key.substring(0, dot);
+      if (yaml.contains(parent) && !yaml.isConfigurationSection(parent)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** Loads a file so that its comments survive a later save(). */
@@ -244,9 +296,7 @@ public class YMLManager {
       }
     }
 
-    if (fileName.equalsIgnoreCase("languages.yml")) {
-
-    }
+    changeMade |= keepExtraKeys(oldYAML, newYAML);
 
     if (changeMade) {
       try {

@@ -122,6 +122,9 @@ public final class TeleportService {
       if (!new WorldGuardChecks().canEnter(mover, destination)) {
         return new String[] {"partyTpRegion"};
       }
+      if (mc.carlton.freerpg.dimension.MoonfallManager.refusesTeleport(mover, destination)) {
+        return new String[] {"partyTpMoonfall"};
+      }
     }
     return null;
   }
@@ -233,8 +236,11 @@ public final class TeleportService {
     }
     stop(a);
     Location origin = mover.getLocation();
+    if (!mover.teleport(destination)) { // another plugin refused it: costs no cooldown
+      PartyMessages.send(mover, "partyTpFailed");
+      return;
+    }
     burst(origin, false);
-    mover.teleport(destination);
     burst(destination, true);
     Parties.teleports().markUsed(mover.getUniqueId(), System.currentTimeMillis());
     PartyMessages.send(mover, "partyTpDone");
